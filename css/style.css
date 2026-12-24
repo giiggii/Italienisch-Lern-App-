@@ -238,3 +238,4 @@ textarea { min-height: 8rem; }
   .choices:not(:has(.grid2, h2)) { display: grid; grid-template-columns: 1fr 1fr; column-gap: .8rem; } .grid2 { grid-template-columns: repeat(4, 1fr); }
   .opt:not(:disabled):hover, .unit:hover, .game:hover, .choice:hover { border-color: var(--primary); }
 }
+.cover .grid2 { margin-bottom: .6rem; } .cover .card .bar { margin: .6rem 0; }

@@ -16,7 +16,7 @@ export const newProfile = (name, avatar) => ({
   name, avatar, xp: 0, streak: 0, best: 0, lastDay: null, days: {},
   level: 1.6, auto: true, items: {}, done: {}, badges: [],
   sessions: 0, answers: 0, correct: 0, perfect: 0, memory: 0,
-  placed: false, pace: 28, presets: [], read: {}, resume: null, sentences: [],
+  placed: false, pace: 28, presets: [], read: {}, resume: null, sentences: [], cover: {},
   prefs: { font: 1, rate: 0.85, goal: 50, min: 10, sound: true, speakEx: true },
 });
 // Ergänzt bei älteren Profilen die Felder, die erst später dazugekommen sind.
@@ -24,7 +24,7 @@ const upgrade = p => {
   const d = newProfile('', '');
   if (p.placed === undefined) p.placed = p.answers > 0;
   if (p.prefs.min === undefined) p.prefs.min = p.prefs.len <= 6 ? 5 : p.prefs.len >= 14 ? 15 : 10;
-  for (const k of ['pace', 'presets', 'read', 'resume', 'sentences']) if (p[k] === undefined) p[k] = d[k];
+  for (const k of ['pace', 'presets', 'read', 'resume', 'sentences', 'cover']) if (p[k] === undefined) p[k] = d[k];
   return p;
 };
 

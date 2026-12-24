@@ -250,6 +250,7 @@ textarea { min-height: 8rem; }
   .choices:not(:has(.grid2, h2)) { display: grid; grid-template-columns: 1fr 1fr; column-gap: .8rem; } .grid2 { grid-template-columns: repeat(4, 1fr); }
   .opt:not(:disabled):hover, .unit:hover, .game:hover, .choice:hover { border-color: var(--primary); }
 }
+.cover .grid2 { margin-bottom: .6rem; } .cover .card .bar { margin: .6rem 0; }
 </style>
 </head>
 <body>
@@ -910,7 +911,7 @@ const newProfile = (name, avatar) => ({
   name, avatar, xp: 0, streak: 0, best: 0, lastDay: null, days: {},
   level: 1.6, auto: true, items: {}, done: {}, badges: [],
   sessions: 0, answers: 0, correct: 0, perfect: 0, memory: 0,
-  placed: false, pace: 28, presets: [], read: {}, resume: null, sentences: [],
+  placed: false, pace: 28, presets: [], read: {}, resume: null, sentences: [], cover: {},
   prefs: { font: 1, rate: 0.85, goal: 50, min: 10, sound: true, speakEx: true },
 });
 // Ergänzt bei älteren Profilen die Felder, die erst später dazugekommen sind.
@@ -918,7 +919,7 @@ const upgrade = p => {
   const d = newProfile('', '');
   if (p.placed === undefined) p.placed = p.answers > 0;
   if (p.prefs.min === undefined) p.prefs.min = p.prefs.len <= 6 ? 5 : p.prefs.len >= 14 ? 15 : 10;
-  for (const k of ['pace', 'presets', 'read', 'resume', 'sentences']) if (p[k] === undefined) p[k] = d[k];
+  for (const k of ['pace', 'presets', 'read', 'resume', 'sentences', 'cover']) if (p[k] === undefined) p[k] = d[k];
   return p;
 };
 
@@ -1109,8 +1110,8 @@ function verbPool(units, level) {
   return [...own, ...base].filter(v => !seen.has(v.inf) && seen.add(v.inf));
 }
 
-function verbExercise(v, level) {
-  const i = Math.floor(Math.random() * 6), form = v.forms[i];
+function verbExercise(v, level, i = Math.floor(Math.random() * 6)) {
+  const form = v.forms[i];
   const typed = level >= 3.6;
   const wrong = shuffle([...new Set(v.forms)].filter(f => f !== form)).slice(0, level < 2 ? 2 : 3);
   return {
@@ -1404,6 +1405,65 @@ function buildTraining(p, cfg) {
   return out.map(withTip);
 }
 
+// ---------- Den ganzen Inhalt einer Lektion üben ----------
+// Jeder Inhalt hat einen Schlüssel. Kurze und lange Runden arbeiten dieselbe Liste ab, so kommt nach und nach alles dran.
+const sentKey = x => 's:' + norm(x.it);
+function unitParts(u) {
+  const seen = new Set(), one = o => !seen.has(o.key) && seen.add(o.key);
+  const words = u.vocab.map(v => ({ key: wordId(v.it), t: 'w', v: { ...v, id: wordId(v.it), unit: u.id } })).filter(one);
+  const sents = (u.sentences || []).map(x => ({ key: sentKey(x), t: 's', x })).filter(one);
+  const sheet = (u.pool || []).filter(x => x.sheet).map(x => ({ key: x.id, t: 'x', x })), pool = (u.pool || []).filter(x => !x.sheet).map(x => ({ key: x.id, t: 'x', x }));
+  const verbs = (u.verbs || []).flatMap(v => v.forms.map((_, i) => ({ key: `v:${v.inf}:${i}`, t: 'v', v, i }))).filter(one);
+  const rules = (u.grammar || []).map(g => ({ key: 'r:' + g.title, t: 'g', g })).filter(one);
+  const stories = (u.stories || []).map(x => ({ key: 'l:' + x.title, t: 'l', x })).filter(one);
+  // Wörter und Regeln zuerst, dazwischen laufend Sätze und Aufgaben, die Geschichten am Schluss.
+  const lanes = [words, [...rules, ...verbs], [...sheet, ...pool], sents].filter(l => l.length), out = [];
+  const max = Math.max(...lanes.map(l => l.length), 0);
+  for (let i = 0; i < max; i++) for (const l of lanes) for (let j = Math.floor(i * l.length / max); j < Math.floor((i + 1) * l.length / max); j++) out.push(l[j]);
+  return [...out, ...stories];
+}
+function coverStat(p, u) {
+  const parts = unitParts(u), done = new Set(p.cover[u.id] || []), open = parts.filter(x => !done.has(x.key));
+  const n = { w: 0, s: 0, x: 0, v: 0, g: 0, l: 0 }; parts.forEach(x => n[x.t]++);
+  return { all: parts.length, done: parts.length - open.length, open, n, pct: parts.length ? Math.floor(100 * (parts.length - open.length) / parts.length) : 0, min: open.length ? Math.max(1, Math.round(open.length * 1.2 * Math.max(15, Math.min(60, p.pace || 28)) / 60)) : 0 };
+}
+function markCover(p, id, key) { const l = p.cover[id] || (p.cover[id] = []); if (!l.includes(key)) l.push(key); }
+
+function sentenceExercise(x, L, others) {
+  const o = { items: [sentKey(x)], part: 's' }, wrong = f => shuffle([...new Set(others.map(y => y[f]))].filter(t => t && norm(t) !== norm(x[f]))).slice(0, 2);
+  const mean = () => (wrong('de').length === 2 ? { ...o, ...mcFrom(x.it, x.de, wrong('de'), { say: x.it, sub: 'Was bedeutet dieser Satz?' }) } : null);
+  const listen = () => (wrong('de').length === 2 ? { ...o, ...mcFrom('', x.de, wrong('de')), k: 'listen', audio: x.it, reveal: x.it } : null);
+  const order = () => (orderable(x.it) ? { ...o, ...orderFrom(x.it, x.de, o.items, 1, null), tip: `Der Satz beginnt mit „${tokens(x.it)[0]}“.` } : null);
+  const make = { mean, listen, order, produce: () => (tokens(x.it).length <= 12 ? produceFrom(x.it, x.de, o.items, 's') : null) };
+  for (const k of shuffle(L < 2 ? ['mean', 'listen'] : L < 3.4 ? ['mean', 'listen', 'order', 'order'] : ['order', 'produce', 'listen'])) { const e = make[k](); if (e) return e; }
+  return mean() || order() || produceFrom(x.it, x.de, o.items, 's');
+}
+
+// min: Minuten oder 0 für alles, was in dieser Runde noch offen ist.
+function buildCover(p, u, min) {
+  const L = p.level, all = collectWords(null), c = coverStat(p, u), n = min ? lenFor(p, min) : Infinity, out = [];
+  const others = [...(u.sentences || []), ...allUnits().flatMap(x => x.vocab.slice(0, 6).map(v => ({ it: v.ex_it, de: v.ex_de })))];
+  // Bei wenigen eigenen Sätzen helfen Beispielsätze anderer Lektionen als falsche Antworten.
+  const wrongs = (u.sentences || []).length >= 3 ? u.sentences : others;
+  for (const o of c.open) {
+    if (out.length >= n) break;
+    const ck = o.key;
+    if (o.t === 'w') {
+      const st = p.items[o.key];
+      if (!st) out.push({ k: 'card', part: 'w', w: o.v });
+      out.push({ ...wordExercise(o.v, st ? L + (st.box - 1.5) * 0.35 : Math.min(L, 2.4), all, { ...p.prefs, speakEx: false }, st ? null : 'itde'), part: 'w', ck });
+    } else if (o.t === 's') out.push({ ...sentenceExercise(o.x, L, wrongs), ck });
+    else if (o.t === 'v') out.push({ ...verbExercise(o.v, L, o.i), part: 'g', ck });
+    else if (o.t === 'g') out.push({ k: 'rule', part: 'g', ck, t: { title: o.g.title, rule: o.g.text, table: o.g.examples.map(x => [x.de, x.it]) } });
+    else if (o.t === 'l') { if (!min || out.length < n - 2 || !out.length) { const l = storyExercises(o.x); l[0].ck = ck; out.push(...l); } }
+    else {
+      const easy = o.x.type === 'translate' && L < 3 && orderable(o.x.it);
+      out.push({ ...(easy ? { ...orderFrom(o.x.it, o.x.de, [], 1, null), xid: o.x.id } : fromPool(o.x, L)), part: o.x.type === 'translate' || o.x.type === 'order' ? 's' : 'g', ck });
+    }
+  }
+  return out.map(withTip);
+}
+
 // ---------- Einstufung ----------
 const PLACE_LEN = 9;
 // Fehler wiegen schwerer als Treffer, weil man bei drei Antworten auch richtig raten kann.
@@ -1653,11 +1713,13 @@ function toBlob(dataUrl) {
   return new Blob([arr], { type: (head.match(/data:(.*?);/) || [])[1] || 'image/jpeg' });
 }
 
-async function ask(text, opts = {}) {
+// Mehrere zusammengehörige Anfragen laufen als eine Aufgabe und lassen sich gemeinsam abbrechen.
+async function job(fn) {
   const own = running = new AbortController();
-  try { return await askRoute(text, opts); } finally { if (running === own) running = null; }
+  try { return await fn(); } finally { if (running === own) running = null; }
 }
-async function askRoute(text, { images = [], quick = false, effort = 'low', maxTokens = 16000, audio = '' } = {}) {
+const ask = (text, opts = {}) => (opts.part ? askRoute(text, opts) : job(() => askRoute(text, opts)));
+async function askRoute(text, { images = [], quick = false, effort = 'low', maxTokens = 16000, audio = '', part = '' } = {}) {
   if (sampleFn) {
     try {
       const opts = { cache: false, modelTier: quick ? 'quick' : 'default' };
@@ -1670,7 +1732,7 @@ async function askRoute(text, { images = [], quick = false, effort = 'low', maxT
       throw new Error(SAMPLE_ERRORS[e?.code] || (e?.code === 'truncated' ? 'Die Antwort war zu lang. Bitte weniger Fotos auf einmal senden.' : 'Claude ist gerade nicht erreichbar. Bitte später noch einmal versuchen.'));
     }
   }
-  if (provider() === 'gemini') return callGemini(text, images, { effort: quick ? 'low' : 'high', audio });
+  if (provider() === 'gemini') return callGemini(text, images, { effort: quick ? 'low' : 'high', audio, extra: part === 'extra' });
   const content = images.map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d.split(',')[1] } }));
   content.push({ type: 'text', text });
   return callClaude({ system: PERSONA, content, effort, maxTokens });
@@ -1720,7 +1782,7 @@ async function geminiModels(key) {
 }
 
 // effort: 'low' für kurze Antworten, 'high' für ganze Lektionen. audio: Data-URL einer WAV-Aufnahme.
-async function callGemini(text, images, { effort = 'low', audio = '' } = {}) {
+async function callGemini(text, images, { effort = 'low', audio = '', extra = false } = {}) {
   const key = state.settings.apiKey, models = await geminiModels(key), big = effort === 'high';
   const user = [...images.map(url => ({ type: 'image_url', image_url: { url } })), ...(audio ? [{ type: 'input_audio', input_audio: { data: audio.split(',')[1], format: 'wav' } }] : []), { type: 'text', text }];
   const t0 = Date.now();
@@ -1728,6 +1790,8 @@ async function callGemini(text, images, { effort = 'low', audio = '' } = {}) {
   // Nach den eigentlichen Versuchen kommt das schnellste Modell noch einmal an die Reihe.
   // Kurze Antworten sind meist nach drei Sekunden da. Bleibt eine aus, lohnt sich ein neuer Versuch mehr als Warten.
   const fast = models.filter(m => m.includes('lite')), tries = big || !fast.length ? [...models, models[0]] : [...fast, ...fast];
+  // Zusätzliche Durchgänge dürfen fehlschlagen und sollen niemanden lange warten lassen.
+  if (extra) tries.length = Math.min(tries.length, 2);
   for (let i = 0; i < tries.length; i++) {
     const model = tries[i];
     if (last && Date.now() - t0 > (big ? 90000 : 24000)) break;   // niemand soll länger als etwa zwei Minuten warten
@@ -1736,7 +1800,7 @@ async function callGemini(text, images, { effort = 'low', audio = '' } = {}) {
     if (parseFloat(model.split('-')[1]) >= 3) body.reasoning_effort = effort;
     let res;
     try {
-      res = await limited(big ? 50000 : audio ? 14000 : 9000, async signal => {
+      res = await limited(extra ? 30000 : big ? 50000 : audio ? 14000 : 9000, async signal => {
         const r = await fetch(`${GEMINI}/chat/completions`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify(body), signal });
         return { ok: r.ok, status: r.status, text: await r.text() };
       });
@@ -1839,7 +1903,7 @@ function photoPrompt(note, level) {
   return `Das sind Fotos der Unterlagen aus der letzten Italienischstunde (Arbeitsblätter, teils handschriftlich ausgefüllt, Grammatikübersichten, eigene Notizen, Tafelbilder).
 ${note ? 'Hinweis der Lernenden zur Stunde: ' + note + '\n' : ''}
 Aufgabe:
-1. Lies alle Fotos sorgfältig, auch die Handschrift. Erfasse, was in der Stunde gelernt wurde: Vokabeln, Wendungen, Grammatik, Verben, landeskundliche Inhalte. Korrigiere dabei stillschweigend Schreibfehler der Lernenden. Lasse aus, was du nicht sicher lesen kannst.
+1. Lies alle Fotos sorgfältig von oben nach unten, auch die Handschrift. Erfasse den gesamten Inhalt und lasse nichts weg: alle Vokabeln, Wendungen, Sätze, Dialoge, Aufgaben, Grammatik, Verben und Notizen. Korrigiere dabei stillschweigend Schreibfehler der Lernenden. Lasse aus, was du nicht sicher lesen kannst.
 2. Baue daraus eine Lektion, die den Stoff wiederholt, in neue Zusammenhänge setzt und behutsam erweitert. Verbinde die Vokabeln der Stunde mit der Grammatik der Stunde. Verwende in Beispielsätzen und Aufgaben andere Sätze als auf den Arbeitsblättern.
 3. Ergänze 3 bis 6 thematisch passende, nützliche neue Wörter und kennzeichne sie mit "new": true.
 
@@ -1851,6 +1915,8 @@ Gib genau dieses JSON zurück:
  "emoji": "ein passendes Emoji",
  "summary_de": "2 bis 3 Sätze: Was wurde in der Stunde gelernt?",
  "vocab": [{"it":"Wort mit Artikel bei Nomen, Verben im Infinitiv","de":"deutsche Bedeutung","emoji":"passendes Emoji oder leer","example_it":"kurzer neuer Beispielsatz, der das Wort enthält","example_de":"Übersetzung","new":false}],
+ "sentences": [{"it":"jeder vollständige italienische Satz der Unterlagen, auch aus Dialogen und gelösten Aufgaben","de":"Übersetzung"}],
+ "tasks": [{"sentence_it":"jede Aufgabe der Unterlagen als Satz mit genau einer Lücke ___","translation_de":"Übersetzung","options":["richtig","falsch1","falsch2"],"answer":"richtig","explain_de":"warum diese Form"}],
  "grammar": [{"title":"Thema","explanation_de":"einfache Erklärung in 2 bis 4 Sätzen mit Merkhilfe","examples":[{"it":"...","de":"..."}]}],
  "conjugations": [{"infinitive":"...","de":"...","forms":["io-Form","tu-Form","lui/lei-Form","noi-Form","voi-Form","loro-Form"]}],
  "story": {"title":"...","text_it":"kleine Geschichte oder Dialog mit 5 bis 8 kurzen Sätzen, die Vokabeln und Grammatik der Stunde in einer neuen Alltagssituation verwendet","text_de":"Übersetzung","questions":[{"question_de":"Verständnisfrage","options":["...","...","..."],"answer_index":0}]},
@@ -1858,14 +1924,14 @@ Gib genau dieses JSON zurück:
  "exercises": [ 14 bis 18 Aufgaben, gemischt aus allen vier Formaten und über die Stufen 1 bis 5 verteilt, mit Schwerpunkt auf dem aktuellen Niveau ]
 }
 Alle Felder, die auf "_it" enden, enthalten ausschließlich Italienisch, alle Felder auf "_de" ausschließlich Deutsch. Lies jeden italienischen Satz vor der Ausgabe noch einmal und verbessere Artikel, Endungen und Wortstellung.
-"conjugations" enthält nur Verben im Präsens, die in der Stunde vorkamen (höchstens 4). "vocab" enthält höchstens 30 Einträge. Wenn auf den Fotos nichts Italienisches erkennbar ist, gib {"error":"kurze deutsche Erklärung, was auf dem Foto fehlt"} zurück.
+"conjugations" enthält nur Verben im Präsens, die in der Stunde vorkamen . "vocab" enthält alle Wörter und Wendungen der Unterlagen. Wenn auf den Fotos nichts Italienisches erkennbar ist, gib {"error":"kurze deutsche Erklärung, was auf dem Foto fehlt"} zurück.
 
 ${EXERCISE_SPEC}`;
 }
 
 // Lektion zu einem frei formulierten Wunsch, ohne Fotos.
 function wishPrompt(wish, level) {
-  const p = photoPrompt('', level), a = p.indexOf('Aktuelles Niveau der Lernenden');
+  const p = photoPrompt('', level).replace(/ "(sentences|tasks)": .*\n/g, ''), a = p.indexOf('Aktuelles Niveau der Lernenden');
   return `Die Lernenden wünschen sich eine neue Übungslektion zu diesem Thema: „${wish.slice(0, 200)}“
 
 Aufgabe: Baue eine Lektion mit 10 bis 14 nützlichen Vokabeln und Wendungen, einem kleinen, dazu passenden Grammatikpunkt und Aufgaben in alltagsnahen Situationen. Setze "new" bei allen Vokabeln auf false.
@@ -1874,11 +1940,140 @@ Aufgabe: Baue eine Lektion mit 10 bis 14 nützlichen Vokabeln und Wendungen, ein
 }
 const wishUnit = async (wish, level) => parseJSON(await ask(wishPrompt(wish, level), { effort: 'medium', maxTokens: 20000 }));
 
-async function analysePhotos(images, note, level) {
-  const out = parseJSON(await ask(photoPrompt(note, level), { images, effort: 'medium', maxTokens: 20000 }));
-  if (out.error) throw new Error(String(out.error));
+// ---------- Fotos vollständig auswerten ----------
+const CONTENT_SPEC = `{
+ "vocab": [{"it":"Wort oder Wendung","de":"deutsche Bedeutung","emoji":"passendes Emoji oder leer"}],
+ "sentences": [{"it":"vollständiger italienischer Satz","de":"deutsche Übersetzung"}],
+ "tasks": [{"sentence_it":"italienischer Satz mit genau einer Lücke ___","translation_de":"Übersetzung des ganzen Satzes","options":["richtig","falsch1","falsch2"],"answer":"richtig","explain_de":"kurz, warum diese Form"}],
+ "grammar": [{"title":"Thema","explanation_de":"einfache Erklärung in 2 bis 4 Sätzen mit Merkhilfe","examples":[{"it":"...","de":"..."}]}],
+ "conjugations": [{"infinitive":"...","de":"...","forms":["io-Form","tu-Form","lui/lei-Form","noi-Form","voi-Form","loro-Form"]}]
+}
+So füllst du die Felder:
+- "vocab": Jede Vokabel aus Wortlisten und Notizen, ohne Ausnahme. Dazu jedes Nomen, Verb und Adjektiv und jede feste Wendung aus Sätzen, Dialogen und Aufgaben, auch wenn das Wort leicht ist. Nomen stehen im Singular mit Artikel (nur wenn das Blatt den Plural als Vokabel nennt, im Plural), Verben im Infinitiv, Adjektive in der männlichen Form. Keine Eigennamen, keine einzelnen Artikel, Pronomen oder Verbformen.
+- "sentences": Jeder vollständige italienische Satz und jede Dialogzeile, ausgefüllte Lücken mit der richtigen Lösung. Übernimm den Wortlaut des Blattes. Überschriften, Namen, Datumszeilen, Arbeitsanweisungen und Deutsches gehören nicht dazu.
+- "tasks": Jede Einzelaufgabe des Blattes, die sich als Lücke stellen lässt, einzeln und mit richtiger Lösung, auch wenn sie nicht ausgefüllt wurde.
+- "grammar": Jede Regel, jede Tabelle und jede Merknotiz.
+- "conjugations": Jedes Verb, dessen Formen auf dem Blatt geübt oder aufgelistet werden, mit allen sechs Formen im Präsens.
+Alle Felder "it", "sentence_it", "options" und "answer" sind italienisch, alle Felder auf "de" deutsch. Verbessere Schreibfehler der Lernenden stillschweigend. Felder ohne Inhalt sind leere Listen.`;
+
+const readPrompt = (note, i, n) => `Das ist ${n > 1 ? `Foto ${i} von ${n}` : 'ein Foto'} der Unterlagen aus einer Italienischstunde (Arbeitsblatt, Grammatikübersicht, eigene Notizen oder Tafelbild, teils handschriftlich).
+${note ? 'Hinweis der Lernenden zur Stunde: ' + note + '\n' : ''}
+Erfasse den GESAMTEN Inhalt. Gehe das Blatt Zeile für Zeile von oben nach unten durch, auch Randnotizen, Kästen und Tabellenspalten. Triff keine Auswahl, fasse nichts zusammen und erfinde nichts dazu. Was du nicht sicher lesen kannst, kommt nur in "unclear".
+
+Gib ein JSON-Objekt mit den folgenden Feldern zurück, zusätzlich davor "title" (kurzer deutscher Titel zum Inhalt), "emoji" (ein passendes Emoji) und danach "unclear" (Liste unleserlicher Stellen mit kurzer deutscher Angabe, wo sie stehen, sonst leer):
+${CONTENT_SPEC}
+Wenn auf dem Foto nichts Italienisches erkennbar ist, gib {"error":"kurze deutsche Erklärung, was auf dem Foto fehlt"} zurück.`;
+
+const secondLook = c => `Das Foto zeigt Unterlagen aus einer Italienischstunde. Jemand hat den Inhalt bereits abgeschrieben, dabei aber vielleicht etwas übersehen. Das wurde erfasst:
+Wörter: ${c.vocab.map(v => v.it).join(' | ')}
+Sätze: ${c.sentences.map(x => x.it).join(' | ') || 'keine'}
+Aufgaben: ${c.tasks.map(x => x.sentence_it).join(' | ') || 'keine'}
+Grammatik: ${c.grammar.map(x => x.title).join(' | ') || 'keine'}
+Verben: ${c.conjugations.map(x => x.infinitive).join(' | ') || 'keine'}
+
+Gehe das Foto noch einmal Zeile für Zeile durch und vergleiche. Gib NUR zurück, was auf dem Foto steht und oben fehlt. Fehlt nichts, sind alle Listen leer. Format:
+${CONTENT_SPEC}`;
+
+const listOf = x => (Array.isArray(x) ? x.filter(e => e && typeof e === 'object') : []);
+const FIELDS = { vocab: x => x.it, sentences: x => x.it, tasks: x => x.sentence_it, grammar: x => x.title, conjugations: x => x.infinitive };
+const sameKey = (f, x) => { const t = norm(str(FIELDS[f](x), 300)); return stripAcc(f === 'vocab' ? norm(bare(t)) : t); };
+// Fügt neue Einträge an und lässt Doppeltes weg. Liefert die Zahl der neuen Einträge.
+function mergeContent(into, raw) {
+  let added = 0;
+  for (const f of Object.keys(FIELDS)) {
+    const list = into[f] || (into[f] = []), have = new Set(list.map(x => sameKey(f, x)));
+    for (const x of listOf(raw?.[f])) { const k = sameKey(f, x); if (k && !have.has(k)) { have.add(k); list.push(x); added++; } }
+  }
+  return added;
+}
+
+const contentText = c => `Wörter: ${c.vocab.map(v => `${v.it} = ${v.de}`).join('; ')}
+Sätze: ${c.sentences.map(x => x.it).join(' | ') || 'keine'}
+Grammatik: ${c.grammar.map(g => `${g.title}: ${g.explanation_de}`).join(' | ') || 'keine besondere'}
+Verben: ${c.conjugations.map(v => v.infinitive).join(', ') || 'keine besonderen'}`;
+
+const examplesPrompt = (words, level) => `Schreibe zu jedem dieser ${words.length} italienischen Wörter einen kurzen, natürlichen Beispielsatz mit 3 bis 8 Wörtern, der genau dieses Wort enthält, möglichst in derselben Form. Aktuelles Niveau der Lernenden: ${levelText(level)}
+${words.map(v => `${v.it} = ${v.de}`).join('\n')}
+
+Lasse kein Wort aus. Gib genau dieses JSON zurück: {"examples":[{"word":"Wort wie oben","it":"Beispielsatz","de":"deutsche Übersetzung"}]}`;
+
+const buildPrompt = (c, level) => `Das ist der vollständige Inhalt der letzten Italienischstunde:
+${contentText(c)}
+
+Aktuelles Niveau der Lernenden: ${levelText(level)}
+
+Baue daraus Übungsmaterial, das den Stoff in neue Zusammenhänge setzt. Verwende andere Sätze als oben.
+Gib genau dieses JSON zurück:
+{
+ "title": "kurzer deutscher Titel der Lektion",
+ "emoji": "ein passendes Emoji",
+ "summary_de": "2 bis 3 Sätze: Was wurde in der Stunde gelernt?",
+ "new_vocab": [ 3 bis 6 thematisch passende, nützliche neue Wörter: {"it":"mit Artikel","de":"...","emoji":"","example_it":"...","example_de":"..."} ],
+ "story": {"title":"...","text_it":"kleine Geschichte oder Dialog mit 6 bis 10 kurzen Sätzen, die möglichst viele Wörter der Stunde verwendet","text_de":"Übersetzung","questions":[ 2 bis 4 Verständnisfragen: {"question_de":"...","options":["...","...","..."],"answer_index":0} ]},
+ "culture": {"title":"...","text_it":"3 bis 4 einfache Sätze zu italienischer Kultur, Küche oder Alltag, passend zum Thema","text_de":"Übersetzung"},
+ "exercises": [ 18 bis 24 Aufgaben, gemischt aus allen vier Formaten. Jeder Grammatikpunkt und jedes Verb oben kommt in mindestens drei Aufgaben vor. ]
+}
+Alle Felder, die auf "_it" enden, enthalten ausschließlich Italienisch, alle Felder auf "_de" ausschließlich Deutsch.
+
+${EXERCISE_SPEC}`;
+
+// Höchstens drei Anfragen gleichzeitig, damit das kostenlose Kontingent pro Minute reicht.
+async function inTurns(list, fn, width = 3) {
+  const out = []; let next = 0;
+  await Promise.all(Array.from({ length: Math.min(width, list.length) }, async () => { while (next < list.length) { const i = next++; out[i] = await fn(list[i], i); } }));
   return out;
 }
+
+// Schritt 1 liest jedes Foto vollständig, Schritt 2 sucht Übersehenes, Schritt 3 erfindet dazu neue Übungen.
+const analysePhotos = (images, note, level, onStep = () => {}) => job(async () => {
+  const optional = p => p.catch(e => { if (e.cancelled) throw e; return null; });
+  let read = 0;
+  onStep(images.length > 1 ? `Ich lese die ${images.length} Fotos vollständig …` : 'Ich lese das Foto vollständig …');
+  const raws = await inTurns(images, async (img, i) => {
+    const r = parseJSON(await ask(readPrompt(note, i + 1, images.length), { images: [img], effort: 'medium', maxTokens: 20000, part: 'main' }));
+    if (images.length > 1) onStep(`${++read} von ${images.length} Fotos gelesen …`);
+    return r;
+  });
+  const good = raws.filter(r => !r.error);
+  if (!good.length) throw new Error(String(raws[0]?.error || 'Auf den Fotos war nichts Italienisches zu erkennen.'));
+
+  const all = { vocab: [], sentences: [], tasks: [], grammar: [], conjugations: [] };
+  const parts = raws.map(r => { const c = {}; mergeContent(c, r.error ? {} : r); return c; });
+  parts.forEach(c => mergeContent(all, c));
+  onStep(`${all.vocab.length} Wörter und ${all.sentences.length} Sätze gefunden. Ich prüfe, ob etwas fehlt, und baue die Übungen …`);
+
+  const example = new Map(), first = { ...all, vocab: [...all.vocab], sentences: [...all.sentences] };
+  const examples = async words => {
+    const r = await optional(ask(examplesPrompt(words, level), { effort: 'low', maxTokens: 8000, part: 'extra' }).then(parseJSON));
+    // Zuordnung über das Wort, ersatzweise über die Reihenfolge.
+    const l = listOf(r?.examples);
+    words.forEach((v, i) => { const x = l.find(e => sameKey('vocab', { it: e.word }) === sameKey('vocab', v)) || (l.length === words.length ? l[i] : null); if (x) example.set(v, x); });
+  };
+  const chunks = l => { const out = []; for (let i = 0; i < l.length; i += 20) out.push(l.slice(i, i + 20)); return out; };
+  let built = null, found = 0;
+  // Die zweite Durchsicht läuft neben dem Bau der Übungen, damit das Warten kurz bleibt.
+  await inTurns([
+    async () => { built = await optional(ask(buildPrompt(first, level), { effort: 'medium', maxTokens: 20000, part: 'main' }).then(parseJSON)); },
+    async () => {
+      for (let i = 0; i < images.length; i++) {
+        if (raws[i].error) continue;
+        const r = await optional(ask(secondLook(parts[i]), { images: [images[i]], effort: 'low', maxTokens: 12000, part: 'extra' }).then(parseJSON));
+        if (r) found += mergeContent(all, all.grammar.length ? { ...r, grammar: [] } : r);
+      }
+    },
+    ...chunks(first.vocab).map(c => () => examples(c)),
+  ], fn => fn());
+  // Nachzügler: übersehene Wörter und solche, deren Beispielsatz fehlt.
+  const open = all.vocab.filter(v => !example.has(v));
+  if (open.length) await inTurns(chunks(open), examples);
+  const vocab = all.vocab.map(v => { const x = example.get(v); return x ? { ...v, example_it: x.it, example_de: x.de } : v; });
+  const have = new Set(vocab.map(v => sameKey('vocab', v)));
+  const extra = listOf(built?.new_vocab).filter(v => !have.has(sameKey('vocab', v))).map(v => ({ ...v, new: true }));
+  return {
+    title: good[0].title, emoji: good[0].emoji, ...(built || {}), ...all, vocab: [...vocab, ...extra],
+    unclear: raws.flatMap((r, i) => (r.error ? [`Foto ${i + 1}: ${r.error}`] : (Array.isArray(r.unclear) ? r.unclear : []).map(String))), found, partial: !built,
+  };
+});
 
 // Vollständiger Text zum Kopieren in die Claude-App (Weg 3).
 const copyText = body => PERSONA + '\n\n' + body;
@@ -1991,11 +2186,16 @@ function cleanVocab(list) {
   const seen = new Set(), out = [];
   for (const v of Array.isArray(list) ? list : []) {
     const it = str(v?.it, 80), de = str(v?.de, 120);
-    if (!it || !de || seen.has(it.toLowerCase())) continue;
+    if (!it || !de || seen.has(it.toLowerCase()) || /^(il|lo|la|i|gli|le|l'|un|uno|una|a|e|di|da|in)$/i.test(it)) continue;
     seen.add(it.toLowerCase());
     out.push({ it, de, emoji: str(v.emoji, 8), ex_it: str(v.example_it, 200), ex_de: str(v.example_de, 200), isNew: !!v.new });
   }
   return out;
+}
+
+function cleanSentences(list) {
+  const seen = new Set();
+  return listOf(list).map(x => ({ it: str(x.it, 240), de: str(x.de, 300) })).filter(x => { const k = norm(x.it); if (!x.it || !x.de || k === norm(x.de) || /^(lezione|unità|nome|data|esercizio|pagina)\b/i.test(x.it) || x.it.includes('___') || x.it.split(/\s+/).length < 2 || seen.has(k) || isGerman(x.it)) return false; seen.add(k); return true; });
 }
 
 function cleanStory(s) {
@@ -2026,7 +2226,10 @@ function toUnit(raw) {
     })).filter(c => c.inf && c.forms.length === 6 && c.forms.every(Boolean)),
     stories: story ? [story] : [],
     culture: culture ? { title: culture.title, it: culture.it, de: culture.de } : null,
-    pool: cleanExercises(raw.exercises),
+    sentences: cleanSentences(raw.sentences),
+    unclear: (Array.isArray(raw.unclear) ? raw.unclear : []).map(x => str(x, 160)).filter(Boolean).slice(0, 12),
+    // Aufgaben vom Blatt stehen vor den neu erfundenen.
+    pool: [...cleanExercises(listOf(raw.tasks).map(t => ({ ...t, type: 'cloze', level: 2 }))).map(x => ({ ...x, sheet: true })), ...cleanExercises(raw.exercises)],
   };
 }
 
@@ -2052,6 +2255,158 @@ function unitFromText(title, text) {
   return { id: 'u' + Date.now().toString(36), created: Date.now(), emoji: '✏️', title: title || 'Eigene Wörter', summary: 'Selbst eingetragene Wörter.', vocab, grammar: [], verbs: [], stories: [], culture: null, pool: [] };
 }
 
+// ---- tts.js ----
+// Vorlesen auf Italienisch. Es gibt drei Wege, der passende wird im Hörtest gewählt und auf dem Gerät gemerkt.
+// std: Stimme des Geräts, auf dem iPhone als Medienton. alt: dieselbe Stimme ohne Zusätze. ki: Tondatei von Gemini.
+
+const synth = window.speechSynthesis;
+const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const later = (ms, fn) => setTimeout(fn, ms);
+let voiceList = [], utter = null, turn = 0, claudeVoice = null, player = null, hinted = false, onSilent = () => {};
+const ttsInfo = { path: '', voice: '', result: 'noch nicht benutzt' };
+
+const readVoices = () => { try { voiceList = synth?.getVoices() || []; } catch (e) { /* nicht verfügbar */ } };
+if (synth) { readVoices(); synth.onvoiceschanged = readVoices; }
+function initTTS({ claude, silent } = {}) { if (claude) claudeVoice = claude; if (silent) onSilent = silent; }
+
+// Apple liefert auch Spaßstimmen aus, die für das Lernen ungeeignet sind.
+const ODD = /eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|oma|opa/i;
+function italianVoice() {
+  if (!voiceList.length) readVoices();
+  const score = v => (ODD.test(v.name) ? -10 : 0) + (v.localService ? 4 : 0) + (/premium|enhanced|erweitert/i.test(v.name + v.voiceURI) ? 2 : 0) + (v.default ? 1 : 0);
+  return voiceList.filter(v => /^it([-_]|$)/i.test(v.lang)).sort((a, b) => score(b) - score(a))[0] || null;
+}
+
+// Ohne diese Angabe behandelt iOS die Stimme wie einen Klingelton, der bei stummgeschaltetem iPhone nicht zu hören ist.
+const audioMode = type => { try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) { /* ältere Version */ } };
+
+// Eine halbe Sekunde Stille als WAV-Datei. Sie hält den Medienton offen, solange die Stimme spricht.
+const SILENCE = (() => {
+  const n = 4000, b = new Uint8Array(44 + n).fill(128), d = new DataView(b.buffer), s = (o, t) => [...t].forEach((c, i) => { b[o + i] = c.charCodeAt(0); });
+  s(0, 'RIFF'); d.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); s(36, 'data'); d.setUint32(40, n, true);
+  return 'data:audio/wav;base64,' + btoa(String.fromCharCode(...b));
+})();
+function playFile(src, { loop = false, rate = 1 } = {}) {
+  player = player || new Audio();
+  player.loop = loop; player.src = src; player.playbackRate = rate;
+  return player.play();
+}
+const stopFile = () => { try { player?.pause(); } catch (e) { /* schon beendet */ } };
+
+function hush() {
+  turn++; stopFile();
+  try { if (synth && (synth.speaking || synth.pending)) synth.cancel(); } catch (e) { /* nichts zu beenden */ }
+}
+// Vor einer Aufnahme muss iOS wieder frei zwischen Mikrofon und Lautsprecher wählen dürfen.
+function beforeMic() { hush(); audioMode('auto'); }
+
+function say(text, { rate = 0.85, path } = {}) {
+  text = (text || '').replace(/___/g, ' ').trim();
+  if (!text) return;
+  path = path || state.settings.speech || 'std';
+  const busyNow = !!synth && (synth.speaking || synth.pending);
+  hush();
+  const my = turn;
+  Object.assign(ttsInfo, { path, voice: '', result: 'gestartet' });
+  if (path === 'ki' && canSpeakKi()) { sayKi(text, rate, my); return; }
+  const voice = italianVoice();
+  if (!voice && claudeVoice) { ttsInfo.voice = 'Claude'; claudeVoice.speak(text, { language: 'it', rate: Math.max(0.7, Math.min(1.5, rate)) }).catch(() => {}); return; }
+  if (!synth) { ttsInfo.result = 'keine Sprachausgabe vorhanden'; silent(); return; }
+
+  if (path === 'alt') audioMode('auto');
+  else if (apple) { audioMode('playback'); playFile(SILENCE, { loop: true }).catch(() => {}); }
+
+  const start = withVoice => {
+    if (my !== turn) return;
+    let begun = false;
+    // Die Variable utter hält das Objekt fest, sonst kann der Browser es während des Sprechens verwerfen.
+    const u = utter = new SpeechSynthesisUtterance(text);
+    u.lang = 'it-IT'; u.rate = rate;
+    if (withVoice && voice) u.voice = voice;
+    ttsInfo.voice = u.voice?.name || 'Standard';
+    u.onstart = () => { begun = true; ttsInfo.result = 'spricht'; };
+    u.onend = () => { if (my === turn) { ttsInfo.result = 'fertig gesprochen'; later(250, () => { if (my === turn) stopFile(); }); } };
+    u.onerror = e => {
+      if (my !== turn || /cancel|interrupt/.test(e.error || '')) return;
+      begun = true; ttsInfo.result = 'Fehler: ' + (e.error || 'unbekannt');
+      if (e.error === 'not-allowed') { stopFile(); return; }   // automatisches Vorlesen ohne Antippen, kein Defekt
+      retry();
+    };
+    const retry = () => { if (withVoice && path !== 'alt') { try { synth.cancel(); } catch (e) { /* egal */ } later(200, () => start(false)); } else { stopFile(); silent(); } };
+    try { if (synth.paused) synth.resume(); synth.speak(u); } catch (e) { ttsInfo.result = 'Fehler: ' + e.message; retry(); return; }
+    later(1800, () => { if (my === turn && !begun && !synth.speaking) { ttsInfo.result = 'keine Reaktion des Geräts'; retry(); } });
+  };
+  // Safari verwirft einen Satz, der im selben Moment wie ein Abbruch gestartet wird.
+  if (busyNow) later(150, () => start(path !== 'alt')); else start(path !== 'alt');
+}
+function silent() { if (!hinted) { hinted = true; onSilent(); } }
+
+// ---------- Stimme von Gemini ----------
+const TTS_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
+const TTS_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview'];
+const canSpeakKi = () => !!state.settings.apiKey && !state.settings.proxyUrl && !state.settings.apiKey.startsWith('sk-ant') && !window.claude;
+
+// Rohdaten ohne Kopf in eine abspielbare WAV-Datei verwandeln.
+function speechFile(bytes, mime) {
+  if (/wav|mpeg|mp3|ogg|aac/i.test(mime)) return new Blob([bytes], { type: mime.split(';')[0] });
+  const rate = +(/rate=(\d+)/.exec(mime)?.[1] || 24000), h = new DataView(new ArrayBuffer(44)), s = (o, t) => [...t].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
+  s(0, 'RIFF'); h.setUint32(4, 36 + bytes.length, true); s(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true);
+  h.setUint32(24, rate, true); h.setUint32(28, rate * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); s(36, 'data'); h.setUint32(40, bytes.length, true);
+  return new Blob([h.buffer, bytes], { type: 'audio/wav' });
+}
+
+// Einmal erzeugte Sätze bleiben auf dem Gerät, denn das kostenlose Tageskontingent ist klein.
+const store = (mode, fn) => new Promise(done => {
+  try {
+    const open = indexedDB.open('parla-ton', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('t');
+    open.onerror = () => done(null);
+    open.onsuccess = () => { const r = fn(open.result.transaction('t', mode).objectStore('t')); r.onsuccess = () => done(r.result || null); r.onerror = () => done(null); };
+  } catch (e) { done(null); }
+});
+
+async function fetchKi(text) {
+  let last = 'keine Verbindung';
+  for (const model of TTS_MODELS) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+    try {
+      const r = await fetch(`${TTS_URL}${model}:generateContent`, {
+        method: 'POST', signal: c.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': state.settings.apiKey },
+        body: JSON.stringify({ contents: [{ parts: [{ text: 'Say clearly in Italian: ' + text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } } } }),
+      });
+      const d = await r.json().catch(() => null), a = d?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
+      if (a) return speechFile(Uint8Array.from(atob(a.data), x => x.charCodeAt(0)), a.mimeType || '');
+      last = r.status === 429 ? 'Tageskontingent aufgebraucht' : 'Antwort ' + r.status;
+    } catch (e) { last = c.signal.aborted ? 'Zeitüberschreitung' : 'keine Verbindung'; } finally { clearTimeout(t); }
+  }
+  throw new Error(last);
+}
+
+async function sayKi(text, rate, my) {
+  audioMode('playback');
+  // Das Abspielen muss direkt beim Antippen beginnen, sonst sperrt iOS den später eintreffenden Ton.
+  playFile(SILENCE, { loop: true }).catch(() => {});
+  ttsInfo.voice = 'Gemini';
+  try {
+    const key = text.toLowerCase();
+    let blob = await store('readonly', s => s.get(key));
+    if (!blob) { blob = await fetchKi(text); store('readwrite', s => s.put(blob, key)); }
+    if (my !== turn) return;
+    const url = URL.createObjectURL(blob);
+    await playFile(url, { rate: Math.max(0.6, Math.min(1, rate + 0.15)) });
+    player.onended = () => URL.revokeObjectURL(url);
+    ttsInfo.result = 'spricht';
+  } catch (e) {
+    if (my !== turn) return;
+    stopFile(); say(text, { rate, path: 'std' });
+    ttsInfo.result = 'Gemini: ' + e.message + ', Stimme des Geräts benutzt';
+  }
+}
+
+const speechPaths = () => ['std', 'alt', ...(canSpeakKi() ? ['ki'] : [])];
+function choosePath(path) { state.settings.speech = path; save(); }
+
 // ---- voice.js ----
 // Gesprochene Sätze in Text umwandeln. Jeder Weg liefert Text, den man vor dem Prüfen noch ändern kann.
 // sr: Spracherkennung des Browsers. dict: Diktat in Claude. rec: Aufnahme, die Gemini aufschreibt.
@@ -2074,7 +2429,7 @@ function startVoice(cb, { sentence = true } = {}) {
   stopVoice(true);
   const mode = voiceMode(), me = { cancelled: false, stop() {} };
   if (!mode) { cb.error('Das Mikrofon steht hier nicht zur Verfügung.'); return; }
-  cur = me;
+  cur = me; beforeMic();
   const live = () => cur === me && !me.cancelled;
   const end = () => { clearTimeout(me.timer); if (cur === me) { cur = null; if (!me.cancelled) cb.state('idle'); } };
   me.timer = setTimeout(() => me.stop(), MAX_MS);
@@ -2177,7 +2532,6 @@ let S = null;        // laufende Lerneinheit
 let M = null;        // Memory-Spiel
 let photos = [];     // ausgewählte Fotos (verkleinert, nur im Arbeitsspeicher)
 let lastSummary = null;
-let ttsClaude = null; // Ersatzstimme auf claude.ai, falls das Gerät keine italienische Stimme hat
 const PREVIEW = !!window.claude || !!window.PARLA_KEY; // Testansicht mit Beispielperson und Neuigkeiten
 
 // ---------- Zeichnungen ----------
@@ -2258,23 +2612,9 @@ function installCard() {
 function go(name, params = {}) { if (name !== 'session') stopVoice(true); view = { name, ...params }; render(); window.scrollTo(0, 0); }
 
 // ---------- Sprache: Vorlesen und Zuhören ----------
-let voices = [];
-const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) { /* nicht verfügbar */ } };
-if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+initTTS({ silent: () => toast('Das Gerät hat keinen Ton ausgegeben. Unter „Mehr“ hilft der Hörtest weiter.', 7000) });
 
-function speak(text, slow) {
-  if (!('speechSynthesis' in window) || !text) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/___/g, ' '));
-    u.lang = 'it-IT';
-    const v = voices.find(x => /^it[-_]/i.test(x.lang) && x.localService) || voices.find(x => /^it[-_]/i.test(x.lang));
-    if (v) u.voice = v;
-    else if (ttsClaude) { ttsClaude.speak(text.replace(/___/g, ' '), { language: 'it', rate: slow ? 0.7 : Math.max(0.7, Math.min(1.5, profile()?.prefs.rate || 0.85)) }).catch(() => {}); return; }
-    u.rate = slow ? 0.55 : (profile()?.prefs.rate || 0.85);
-    speechSynthesis.speak(u);
-  } catch (e) { /* Vorlesen ist optional */ }
-}
+const speak = (text, slow) => say(text, { rate: slow ? 0.55 : profile()?.prefs.rate || 0.85 });
 
 let actx = null;
 function ding(ok) {
@@ -2301,17 +2641,17 @@ function toast(msg, ms = 3200) {
   setTimeout(() => t.remove(), ms);
 }
 let busyTimer = null;
-function busy(messages) {
+function busy(messages, note = 'Das dauert meistens unter einer halben Minute. Bitte die App geöffnet lassen.') {
   unbusy();
   const el = document.createElement('div');
   el.id = 'busy';
-  el.innerHTML = `<div class="busy-box"><div class="spinner"></div><p id="busy-msg">${esc(messages[0])}</p><p class="muted" id="busy-note">Das dauert meistens unter einer halben Minute. Bitte die App geöffnet lassen.</p><button class="btn ghost" data-act="cancelBusy">Abbrechen</button></div>`;
+  el.innerHTML = `<div class="busy-box"><div class="spinner"></div><p id="busy-msg">${esc(messages[0])}</p><p class="muted" id="busy-note">${esc(note)}</p><button class="btn ghost" data-act="cancelBusy">Abbrechen</button></div>`;
   document.body.appendChild(el);
   setProgress(() => { const n = document.getElementById('busy-note'); if (n) n.textContent = 'Der Dienst ist gerade langsam. Ich versuche es auf einem anderen Weg.'; });
   // Der Bildschirm soll nicht ausgehen, denn sonst bricht das iPhone die Anfrage ab.
   navigator.wakeLock?.request('screen').then(l => { if (document.getElementById('busy') === el) wake = l; else l.release(); }).catch(() => {});
   let i = 0;
-  busyTimer = setInterval(() => { i = (i + 1) % messages.length; const m = document.getElementById('busy-msg'); if (m) m.textContent = messages[i]; }, 3500);
+  if (messages.length > 1) busyTimer = setInterval(() => { i = (i + 1) % messages.length; const m = document.getElementById('busy-msg'); if (m) m.textContent = messages[i]; }, 3500);
 }
 let wake = null;
 function unbusy() { clearInterval(busyTimer); setProgress(null); wake?.release?.().catch(() => {}); wake = null; document.getElementById('busy')?.remove(); }
@@ -2370,6 +2710,17 @@ function cfgText(p, c) {
 const bar = pct => `<span class="bar"><i style="width:${pct}%"></i></span>`;
 const card2 = (act, attrs, icon, title, sub, on) => `<button class="choice ${on ? 'on' : ''}" data-act="${act}" ${attrs} ${on === undefined ? '' : `aria-pressed="${!!on}"`}><span class="cemoji">${icon}</span><span class="grow"><b>${title}</b><small>${sub}</small></span>${on ? ic('check', 'tick') : ''}</button>`;
 const head = (title, to = 'practice') => `<button class="back" data-act="go" data-to="${to}">${ic('back')} Zurück</button><h1>${title}</h1>`;
+
+// Auswahl der Übungslänge für eine eigene Lektion.
+function coverCard(p, u) {
+  const c = coverStat(p, u), full = !c.open.length;
+  const what = [[c.n.w, 'Wort', 'Wörter'], [c.n.s, 'Satz', 'Sätze'], [c.n.v, 'Verbform', 'Verbformen'], [c.n.x, 'Aufgabe', 'Aufgaben'], [c.n.g, 'Regel', 'Regeln'], [c.n.l, 'Geschichte', 'Geschichten']].filter(x => x[0]).map(([n, a, b]) => `${n} ${n === 1 ? a : b}`).join(', ');
+  const total = full ? coverStat({ ...p, cover: {} }, u).min : c.min;
+  const opt = (min, icon, title, sub) => card2('cover', `data-id="${u.id}" data-min="${min}"`, icon, title, sub);
+  return `<section class="cover"><h2>Wie viel möchten Sie üben?</h2><div class="grid2">${[[5, '☕', 'Kurz'], [10, '🚶', 'Mittel'], [20, '🚴', 'Lang'], [30, '⛰️', 'Sehr lang']].filter(([m]) => m === 5 || m < total * 1.3).map(([m, i, l]) => opt(m, i, `${m} Minuten`, l)).join('')}</div>
+    ${opt(0, '🎯', full ? 'Alles noch einmal üben' : c.done ? 'Alles Übrige üben' : 'Alles aus der Lektion üben', `Ungefähr ${total} Minuten. Pausen sind jederzeit möglich.`)}
+    <div class="card"><b>${full ? '🏅 Alles einmal geschafft' : `${c.done} von ${c.all} Inhalten geschafft`}</b>${bar(c.pct)}<p class="muted">${what}. Jede Runde macht dort weiter, wo Sie aufgehört haben. So kommt der ganze Inhalt an die Reihe.</p></div></section>`;
+}
 
 const unitRow = (p, u) => `<button class="unit" data-act="openUnit" data-id="${u.id}"><span class="uemoji">${esc(u.emoji)}</span><span class="grow"><b>${esc(u.title)}</b><small>${u.vocab.length} Wörter${u.created ? ', ' + new Date(u.created).toLocaleDateString('de-DE') : ''}</small>${bar(unitPct(p, u))}</span>${ic('chev')}</button>`;
 const ruleBox = t => `<section class="card rule"><p>${esc(t.rule)}</p><table class="conj">${t.table.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="it">${esc(b)}</td></tr>`).join('')}</table></section>`;
@@ -2532,15 +2883,17 @@ const views = {
       <button class="back" data-act="go" data-to="${u.builtin ? 'vocab' : 'units'}">${ic('back')} Zurück</button>
       <h1>${esc(u.emoji)} ${esc(u.title)}</h1>
       <p>${esc(u.summary)}</p>
-      <button class="btn primary huge" data-act="startUnit" data-id="${u.id}">${ic('play')} ${p.prefs.min} Minuten üben</button>
+      ${u.builtin ? `<button class="btn primary huge" data-act="startUnit" data-id="${u.id}">${ic('play')} ${p.prefs.min} Minuten üben</button>` : coverCard(p, u)}
       ${(u.stories || []).map((s, i) => `<button class="btn ghost" data-act="story" data-id="${u.id}" data-i="${i}">📖 Geschichte: ${esc(s.title)}</button>`).join('')}
       ${u.builtin ? '' : `<button class="btn ghost" data-act="more" data-id="${u.id}">✨ Neue, weiterführende Aufgaben erzeugen</button>`}
       ${(u.grammar || []).map(g => `<section class="card"><p class="label">Grammatik</p><h2>${esc(g.title)}</h2><p>${esc(g.text)}</p>${g.examples.map(x => `<div class="row ex"><div class="grow"><p class="it">${esc(x.it)}</p><p class="muted">${esc(x.de)}</p></div>${sayBtn(x.it)}</div>`).join('')}</section>`).join('')}
       ${(u.verbs || []).map(v => `<section class="card"><p class="label">Verb</p><h2>${esc(v.inf)} <small>${esc(v.de)}</small></h2><table class="conj">${v.forms.map((f, i) => `<tr><td>${PERSONS[i]}</td><td><b>${esc(f)}</b></td><td>${sayBtn(PERSONS[i].split(' / ')[0] + ' ' + f, 'sm')}</td></tr>`).join('')}</table></section>`).join('')}
       ${u.culture ? `<section class="card accent"><p class="label">Italien entdecken</p><h2>${esc(u.culture.title)}</h2><div class="row"><p class="it grow">${esc(u.culture.it)}</p>${sayBtn(u.culture.it)}</div><details><summary>Übersetzung zeigen</summary><p>${esc(u.culture.de)}</p></details></section>` : ''}
+      ${(u.unclear || []).length ? `<section class="card warn"><h2>Nicht sicher lesbar</h2><ul>${u.unclear.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="muted">Diese Stellen fehlen in der Lektion. Ein Foto aus der Nähe hilft.</p></section>` : ''}
+      ${(u.sentences || []).length ? `<details class="card"><summary>Sätze aus dem Unterricht (${u.sentences.length})</summary>${u.sentences.map((x, i) => `<div class="row ex"><div class="grow"><p class="it">${esc(x.it)}</p><p class="muted">${esc(x.de)}</p></div>${view.edit ? `<button class="del" data-act="delSent" data-i="${i}" aria-label="Satz entfernen">✕</button>` : sayBtn(x.it)}</div>`).join('')}</details>` : ''}
       <h2>Wörter (${u.vocab.length})</h2>
       <div class="words">${u.vocab.map((v, i) => `<div class="word"><button class="grow wbtn" data-act="say" data-text="${esc(v.it)}"><span class="wemoji">${esc(v.emoji || '🔊')}</span><span><b>${esc(v.it)}</b>${v.isNew ? ' <em class="tag">neu</em>' : ''}<small>${esc(v.de)}</small></span></button>${dots(v)}${view.edit ? `<button class="del" data-act="delWord" data-i="${i}" aria-label="Wort entfernen">✕</button>` : ''}</div>`).join('')}</div>
-      ${u.builtin ? '' : `<div class="stack"><button class="btn ghost" data-act="shareUnit" data-id="${u.id}">📤 Lektion an ein anderes Handy senden</button><button class="btn ghost" data-act="toggleEdit">${view.edit ? 'Fertig' : '✏️ Falsch erkannte Wörter entfernen'}</button><button class="btn danger" data-act="delUnit" data-id="${u.id}">Lektion löschen</button></div>`}
+      ${u.builtin ? '' : `<div class="stack"><button class="btn ghost" data-act="shareUnit" data-id="${u.id}">📤 Lektion an ein anderes Handy senden</button><button class="btn ghost" data-act="toggleEdit">${view.edit ? 'Fertig' : '✏️ Falsch Erkanntes entfernen'}</button><button class="btn danger" data-act="delUnit" data-id="${u.id}">Lektion löschen</button></div>`}
     </main>${tabbar('units')}`;
   },
 
@@ -2628,6 +2981,7 @@ const views = {
         <p class="label">Schriftgröße</p>${seg('font', [[1, 'Normal'], [1.15, 'Groß'], [1.3, 'Sehr groß']], p.prefs.font)}
         <p class="label">Vorlesetempo</p>${seg('rate', [[0.65, 'Langsam'], [0.85, 'Normal'], [1, 'Schnell']], p.prefs.rate)}
         <button class="btn ghost" data-act="say" data-text="Buongiorno! Come sta oggi?">🔊 Probe hören</button>
+        <button class="btn ghost" data-act="go" data-to="sound">👂 Kein Ton? Zum Hörtest</button>
         <p class="label">Töne bei richtig und falsch</p>${seg('sound', [[true, 'An'], [false, 'Aus']], p.prefs.sound)}
       </section>
       <section class="card"><h2>Lernen</h2>
@@ -2661,6 +3015,21 @@ const views = {
     </main>${tabbar('settings')}`;
   },
 
+  // Findet heraus, auf welchem Weg dieses Gerät hörbar spricht.
+  sound() {
+    const paths = speechPaths(), i = view.step || 0, end = i >= paths.length;
+    const names = { std: 'Stimme des Geräts', alt: 'Stimme des Geräts, einfache Wiedergabe', ki: 'Stimme von Google Gemini' };
+    if (end) return `<main class="page">${head('Hörtest', 'settings')}
+      <section class="card warn"><h2>Bitte diese Punkte prüfen</h2><ol class="steps"><li>Die Lautstärke mit den Tasten an der Seite erhöhen, während die App spricht.</li>${isIOS ? '<li>Den Stummmodus ausschalten, entweder am Schalter an der Seite oder im Kontrollzentrum über das Glockensymbol.</li>' : ''}<li>Prüfen, ob Kopfhörer oder ein Bluetooth-Lautsprecher verbunden sind.</li>${isIOS ? '<li>In den iPhone-Einstellungen unter Bedienungshilfen und „Gesprochene Inhalte“ bei „Stimmen“ eine italienische Stimme laden.</li>' : ''}</ol>
+      ${canSpeakKi() ? '' : '<p>Mit einem Gemini-Schlüssel unter „KI-Zugang“ prüft der Hörtest zusätzlich eine Stimme von Google.</p>'}</section>
+      <button class="btn primary" data-act="soundPlay" data-step="0">Noch einmal testen</button>
+      <p class="muted small">Für die Fehlersuche: ${esc(view.log.join(' | '))}</p></main>${tabbar('settings')}`;
+    return `<main class="page">${head('Hörtest', 'settings')}<p>Weg ${i + 1} von ${paths.length}: ${names[paths[i]]}</p>
+      ${view.played ? `<section class="card"><h2>Haben Sie „Buongiorno! Come sta oggi?“ gehört?</h2><button class="btn primary" data-act="soundYes">Ja, gut zu hören</button><button class="btn ghost" data-act="soundPlay" data-step="${i}">Noch einmal abspielen</button><button class="btn ghost" data-act="soundPlay" data-step="${i + 1}">Nein, ich höre nichts</button></section>`
+        : `<button class="btn primary huge" data-act="soundPlay" data-step="${i}">🔊 Satz abspielen</button>`}
+      ${paths[i] === 'ki' ? '<p class="muted">Diese Stimme braucht Internet und einige Sekunden. Die Sätze werden an Google gesendet. Das kostenlose Tageskontingent ist klein, bereits gehörte Sätze bleiben aber gespeichert.</p>' : ''}</main>${tabbar('settings')}`;
+  },
+
   session(p) { return sessionView(p); },
 
   summary(p) {
@@ -2678,6 +3047,7 @@ const views = {
       ${r.levelMsg ? `<p class="card">${r.levelMsg}</p>` : ''}
       ${r.badges.map(b => `<div class="card accent"><h2>${b.emoji} Neues Abzeichen: ${b.name}</h2><p>${b.text}</p></div>`).join('')}
       ${r.wrong.length ? `<section class="card left"><h2>Zum Merken</h2>${r.wrong.map(w => `<div class="row ex"><p class="it grow">${esc(w)}</p>${sayBtn(w, 'sm')}</div>`).join('')}</section>` : ''}
+      ${r.opts.cover && unitById(r.opts.cover) ? (c => `<section class="card"><h2>${c.open.length ? `${c.done} von ${c.all} Inhalten der Lektion geschafft` : '🏅 Alles aus dieser Lektion geübt'}</h2>${bar(c.pct)}<p class="muted">${c.open.length ? 'Die nächste Runde macht genau hier weiter.' : 'Die nächste Runde beginnt mit neuen Aufgaben von vorn.'}</p></section>`)(coverStat(p, unitById(r.opts.cover))) : ''}
       ${r.rated ? '<p class="card">Danke, das merke ich mir für das nächste Mal.</p>' : `<section class="card"><h2>Wie war es?</h2><div class="seg">${[['0.4', 'Zu leicht'], ['0', 'Genau richtig'], ['-0.4', 'Zu schwer']].map(([v, l]) => `<button data-act="rate" data-v="${v}">${l}</button>`).join('')}</div></section>`}
       <button class="btn primary huge" data-act="go" data-to="home">Fertig für heute</button>
       <button class="btn ghost" data-act="again">Noch eine Runde</button>
@@ -2700,6 +3070,14 @@ function train(cfg, title) {
   const p = profile(), list = buildTraining(p, cfg);
   if (!list.length) { toast('Dafür gibt es noch nicht genug Material. Bitte ein anderes Thema wählen.'); return; }
   startSession(title || (cfg.focus === 'auto' ? 'Tagesübung' : cfgText(p, cfg)), list, { cfg });
+}
+
+// Übt eine eigene Lektion der Reihe nach. min 0 bedeutet: alles, was noch offen ist.
+function trainCover(id, min) {
+  const p = profile(), u = unitById(id);
+  if (!u) return;
+  if (!coverStat(p, u).open.length) p.cover[id] = [];   // alles geschafft, neue Runde
+  startSession(u.title, buildCover(p, u, min), { cover: id, min });
 }
 
 function resetAnswer() {
@@ -2850,6 +3228,7 @@ function settle(ok, { correct = '', given = '', note = '', showCorrect = false, 
   S.xp += ok ? (ex.retry || S.tip ? 5 : 10) : 2;
   if (!S.opts.place) (ex.items || []).forEach(id => grade(p, id, ok));
   if (ex.xid) p.done[ex.xid] = (p.done[ex.xid] || 0) + 1;
+  if (ok && ex.ck && S.opts.cover) markCover(p, S.opts.cover, ex.ck);
   if (S.opts.place) { S.est = Math.max(1, Math.min(5, S.est + placeStep(ok, S.i))); S.used.push(ex.items[0]); }
   else if (p.auto && ex.k !== 'free') p.level = Math.max(1, Math.min(5, p.level + (ok ? 0.05 : -0.12)));
   if (!ok) {
@@ -2907,7 +3286,9 @@ function check() {
 }
 
 function next() {
-  window.speechSynthesis?.cancel?.();
+  hush();
+  const old = S.list[S.i];
+  if (S.opts.cover && old?.ck && (old.k === 'rule' || old.k === 'read')) markCover(profile(), S.opts.cover, old.ck);
   const p = profile(), sec = (Date.now() - S.t0) / 1000;
   if (sec > 2) p.pace = p.pace * 0.93 + Math.min(80, sec) * 0.07;   // eigenes Tempo, damit die Minutenangabe stimmt
   S.i++;
@@ -2980,14 +3361,14 @@ async function addPhotos(files) {
 
 async function analyse(again) {
   const note = typeof again === 'string' ? again : document.getElementById('note')?.value || '';
-  busy(['Ich schaue mir die Fotos an …', 'Ich lese die Handschrift …', 'Ich sammle die neuen Wörter …', 'Ich denke mir passende Übungen aus …', 'Ich schreibe eine kleine Geschichte …', 'Gleich fertig …']);
+  busy(['Ich schaue mir die Fotos an …'], `Ich erfasse den ganzen Inhalt. Das dauert meistens ${photos.length > 2 ? 'ein bis zwei Minuten' : 'etwa eine Minute'}. Bitte die App geöffnet lassen.`);
   try {
-    const unit = toUnit(await analysePhotos(photos, note, profile().level));
+    const raw = await analysePhotos(photos, note, profile().level, m => { const el = document.getElementById('busy-msg'); if (el) el.textContent = m; }), unit = toUnit(raw);
     if (!unit.vocab.length && !unit.pool.length) throw new Error('Auf den Fotos war nichts Italienisches zu erkennen. Bitte bei gutem Licht noch einmal fotografieren.');
     state.units.unshift(unit); photos = [];
     awardBadges(profile()); save();
     go('unit', { id: unit.id });
-    toast('Die neue Lektion ist fertig. Buono studio!');
+    toast(raw.partial ? 'Die neue Lektion ist fertig. Nur die Geschichte fehlt, sie lässt sich über „Neue Aufgaben erzeugen“ ergänzen.' : 'Die neue Lektion ist fertig. Buono studio!', raw.partial ? 7000 : 3200);
   } catch (e) {
     unbusy();
     if (e.cancelled) return;
@@ -3038,6 +3419,14 @@ const actions = {
   cancelBusy: () => cancelAI(),
   go: el => go(el.dataset.to),
   say: el => speak(el.dataset.text),
+  // Das Abspielen geschieht direkt beim Antippen, sonst lässt iOS keinen Ton zu.
+  soundPlay: el => {
+    const step = +el.dataset.step, path = speechPaths()[step], log = view.log || [];
+    if (view.played) log.push(`${ttsInfo.path}: ${ttsInfo.voice}, ${ttsInfo.result}`);
+    if (path) say('Buongiorno! Come sta oggi?', { path, rate: profile()?.prefs.rate || 0.85 }); else log.push(navigator.userAgent.replace(/^.*?\(/, '('));
+    view = { name: 'sound', step, played: !!path, log: step ? log : [] }; render();
+  },
+  soundYes: () => { choosePath(speechPaths()[view.step]); go('settings'); toast('Gut. Die App spricht ab jetzt auf diesem Weg.'); },
   saySlow: el => speak(el.dataset.text, true),
   pickAvatar: el => { const n = document.getElementById('pname').value; view.av = +el.dataset.i; render(); document.getElementById('pname').value = n; },
   addProfile: () => {
@@ -3048,7 +3437,7 @@ const actions = {
   },
   pickProfile: el => { state.current = el.dataset.id; save(); go('home'); },
   start: el => launch(el.dataset.mode, el.dataset.unit),
-  again: () => { const o = lastSummary.opts; if (o.any) actions.freeOne(); else if (o.cfg) train(o.cfg); else if (o.mode) launch(o.mode, o.unitId); else go('home'); },
+  again: () => { const o = lastSummary.opts; if (o.any) actions.freeOne(); else if (o.cover) trainCover(o.cover, o.min || profile().prefs.min); else if (o.cfg) train(o.cfg); else if (o.mode) launch(o.mode, o.unitId); else go('home'); },
   // Tagesempfehlung und Trainingsassistent
   startToday: () => { const p = profile(), rec = recommend(p); train(rec.cfg, rec.title); },
   quickMin: el => { profile().prefs.min = +el.dataset.m; save(); render(); },
@@ -3123,7 +3512,9 @@ const actions = {
   more: el => more(el.dataset.id),
   toggleEdit: () => { view.edit = !view.edit; render(); },
   delWord: el => { const u = unitById(view.id); u.vocab.splice(+el.dataset.i, 1); save(); render(); },
-  delUnit: async el => { if (await confirmBox('Diese Lektion wirklich löschen?', 'Löschen')) { state.units = state.units.filter(u => u.id !== el.dataset.id); save(); go('units'); } },
+  delSent: el => { const u = unitById(view.id); u.sentences.splice(+el.dataset.i, 1); save(); const y = scrollY; render(); document.querySelector('details.card')?.setAttribute('open', ''); scrollTo(0, y); },
+  cover: el => trainCover(el.dataset.id, +el.dataset.min),
+  delUnit: async el => { if (await confirmBox('Diese Lektion wirklich löschen?', 'Löschen')) { state.units = state.units.filter(u => u.id !== el.dataset.id); state.profiles.forEach(p => { delete p.cover[el.dataset.id]; }); save(); go('units'); } },
   rmPhoto: el => { photos.splice(+el.dataset.i, 1); render(); },
   analyse,
   manual: () => {
@@ -3203,7 +3594,7 @@ const actions = {
     Object.assign(p, n, { id: p.id }); save(); go('home');
   },
   // Lerneinheit
-  quit: async () => { if (await confirmBox('Übung unterbrechen? Sie können später an derselben Stelle weitermachen.', 'Unterbrechen')) { window.speechSynthesis?.cancel?.(); keep(); S = null; go('home'); } },
+  quit: async () => { if (await confirmBox('Übung unterbrechen? Sie können später an derselben Stelle weitermachen.', 'Unterbrechen')) { hush(); keep(); S = null; go('home'); } },
   sel: el => { S.sel = +el.dataset.i; render(); },
   check, next,
   showDe: () => { S.showDe = true; render(); },
@@ -3226,7 +3617,7 @@ const actions = {
     const cur = S, ex = S.list[S.i], long = ex.k !== 'speak';
     // Verspätete Ergebnisse zählen nur, solange dieselbe Aufgabe noch offen ist.
     const active = () => S === cur && S.list[S.i] === ex && S.phase === 'ask';
-    window.speechSynthesis?.cancel?.();
+    hush();
     if (long) { S.text = ''; S.spokenText = false; }
     startVoice({
       state: v => { if (S === cur && S.list[S.i] === ex) { S.voice = v; if (S.phase === 'ask') render(); } },
@@ -3314,7 +3705,7 @@ if (!window.claude && !window.PARLA_KEY && 'serviceWorker' in navigator && locat
 const setup = location.hash.match(/^#k=(.+)$/);
 if (setup) { try { state.settings.apiKey = decodeURIComponent(setup[1]); state.settings.gem = null; save(); setTimeout(() => toast('✓ Der KI-Zugang ist eingerichtet.', 5000), 400); } catch (e) { /* ungültiger Link */ } }
 initDesktop();
-window.claude?.use?.('tts').then(t => { ttsClaude = t; }).catch(() => {});
+window.claude?.use?.('tts').then(t => initTTS({ claude: t })).catch(() => {});
 initVoice(() => { if (S && S.phase === 'ask' && S.voice === 'idle' || view.name === 'practice') render(); });
 initAI(() => { if (!S && view.name !== 'memory') render(); });
 navigator.storage?.persist?.().catch?.(() => {});

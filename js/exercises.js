@@ -108,8 +108,8 @@ function verbPool(units, level) {
   return [...own, ...base].filter(v => !seen.has(v.inf) && seen.add(v.inf));
 }
 
-function verbExercise(v, level) {
-  const i = Math.floor(Math.random() * 6), form = v.forms[i];
+function verbExercise(v, level, i = Math.floor(Math.random() * 6)) {
+  const form = v.forms[i];
   const typed = level >= 3.6;
   const wrong = shuffle([...new Set(v.forms)].filter(f => f !== form)).slice(0, level < 2 ? 2 : 3);
   return {
@@ -400,6 +400,65 @@ export function buildTraining(p, cfg) {
     return [...out.slice(0, Math.max(3, out.length - free.length)), ...free].map(withTip);
   }
   if (cfg.play === 'mix' && L >= 3 && n >= 10) out.push(...freeTasks(p, L, 1));
+  return out.map(withTip);
+}
+
+// ---------- Den ganzen Inhalt einer Lektion üben ----------
+// Jeder Inhalt hat einen Schlüssel. Kurze und lange Runden arbeiten dieselbe Liste ab, so kommt nach und nach alles dran.
+const sentKey = x => 's:' + norm(x.it);
+export function unitParts(u) {
+  const seen = new Set(), one = o => !seen.has(o.key) && seen.add(o.key);
+  const words = u.vocab.map(v => ({ key: wordId(v.it), t: 'w', v: { ...v, id: wordId(v.it), unit: u.id } })).filter(one);
+  const sents = (u.sentences || []).map(x => ({ key: sentKey(x), t: 's', x })).filter(one);
+  const sheet = (u.pool || []).filter(x => x.sheet).map(x => ({ key: x.id, t: 'x', x })), pool = (u.pool || []).filter(x => !x.sheet).map(x => ({ key: x.id, t: 'x', x }));
+  const verbs = (u.verbs || []).flatMap(v => v.forms.map((_, i) => ({ key: `v:${v.inf}:${i}`, t: 'v', v, i }))).filter(one);
+  const rules = (u.grammar || []).map(g => ({ key: 'r:' + g.title, t: 'g', g })).filter(one);
+  const stories = (u.stories || []).map(x => ({ key: 'l:' + x.title, t: 'l', x })).filter(one);
+  // Wörter und Regeln zuerst, dazwischen laufend Sätze und Aufgaben, die Geschichten am Schluss.
+  const lanes = [words, [...rules, ...verbs], [...sheet, ...pool], sents].filter(l => l.length), out = [];
+  const max = Math.max(...lanes.map(l => l.length), 0);
+  for (let i = 0; i < max; i++) for (const l of lanes) for (let j = Math.floor(i * l.length / max); j < Math.floor((i + 1) * l.length / max); j++) out.push(l[j]);
+  return [...out, ...stories];
+}
+export function coverStat(p, u) {
+  const parts = unitParts(u), done = new Set(p.cover[u.id] || []), open = parts.filter(x => !done.has(x.key));
+  const n = { w: 0, s: 0, x: 0, v: 0, g: 0, l: 0 }; parts.forEach(x => n[x.t]++);
+  return { all: parts.length, done: parts.length - open.length, open, n, pct: parts.length ? Math.floor(100 * (parts.length - open.length) / parts.length) : 0, min: open.length ? Math.max(1, Math.round(open.length * 1.2 * Math.max(15, Math.min(60, p.pace || 28)) / 60)) : 0 };
+}
+export function markCover(p, id, key) { const l = p.cover[id] || (p.cover[id] = []); if (!l.includes(key)) l.push(key); }
+
+function sentenceExercise(x, L, others) {
+  const o = { items: [sentKey(x)], part: 's' }, wrong = f => shuffle([...new Set(others.map(y => y[f]))].filter(t => t && norm(t) !== norm(x[f]))).slice(0, 2);
+  const mean = () => (wrong('de').length === 2 ? { ...o, ...mcFrom(x.it, x.de, wrong('de'), { say: x.it, sub: 'Was bedeutet dieser Satz?' }) } : null);
+  const listen = () => (wrong('de').length === 2 ? { ...o, ...mcFrom('', x.de, wrong('de')), k: 'listen', audio: x.it, reveal: x.it } : null);
+  const order = () => (orderable(x.it) ? { ...o, ...orderFrom(x.it, x.de, o.items, 1, null), tip: `Der Satz beginnt mit „${tokens(x.it)[0]}“.` } : null);
+  const make = { mean, listen, order, produce: () => (tokens(x.it).length <= 12 ? produceFrom(x.it, x.de, o.items, 's') : null) };
+  for (const k of shuffle(L < 2 ? ['mean', 'listen'] : L < 3.4 ? ['mean', 'listen', 'order', 'order'] : ['order', 'produce', 'listen'])) { const e = make[k](); if (e) return e; }
+  return mean() || order() || produceFrom(x.it, x.de, o.items, 's');
+}
+
+// min: Minuten oder 0 für alles, was in dieser Runde noch offen ist.
+export function buildCover(p, u, min) {
+  const L = p.level, all = collectWords(null), c = coverStat(p, u), n = min ? lenFor(p, min) : Infinity, out = [];
+  const others = [...(u.sentences || []), ...allUnits().flatMap(x => x.vocab.slice(0, 6).map(v => ({ it: v.ex_it, de: v.ex_de })))];
+  // Bei wenigen eigenen Sätzen helfen Beispielsätze anderer Lektionen als falsche Antworten.
+  const wrongs = (u.sentences || []).length >= 3 ? u.sentences : others;
+  for (const o of c.open) {
+    if (out.length >= n) break;
+    const ck = o.key;
+    if (o.t === 'w') {
+      const st = p.items[o.key];
+      if (!st) out.push({ k: 'card', part: 'w', w: o.v });
+      out.push({ ...wordExercise(o.v, st ? L + (st.box - 1.5) * 0.35 : Math.min(L, 2.4), all, { ...p.prefs, speakEx: false }, st ? null : 'itde'), part: 'w', ck });
+    } else if (o.t === 's') out.push({ ...sentenceExercise(o.x, L, wrongs), ck });
+    else if (o.t === 'v') out.push({ ...verbExercise(o.v, L, o.i), part: 'g', ck });
+    else if (o.t === 'g') out.push({ k: 'rule', part: 'g', ck, t: { title: o.g.title, rule: o.g.text, table: o.g.examples.map(x => [x.de, x.it]) } });
+    else if (o.t === 'l') { if (!min || out.length < n - 2 || !out.length) { const l = storyExercises(o.x); l[0].ck = ck; out.push(...l); } }
+    else {
+      const easy = o.x.type === 'translate' && L < 3 && orderable(o.x.it);
+      out.push({ ...(easy ? { ...orderFrom(o.x.it, o.x.de, [], 1, null), xid: o.x.id } : fromPool(o.x, L)), part: o.x.type === 'translate' || o.x.type === 'order' ? 's' : 'g', ck });
+    }
+  }
   return out.map(withTip);
 }
 

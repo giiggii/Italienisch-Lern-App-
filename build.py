@@ -5,7 +5,7 @@ import base64, re, shutil, sys, pathlib
 root = pathlib.Path(__file__).parent
 css = (root / 'css/style.css').read_text(encoding='utf-8')
 js = ''
-for name in ['data', 'content', 'prompts', 'store', 'exercises', 'sentence', 'ai', 'voice', 'app']:
+for name in ['data', 'content', 'prompts', 'store', 'exercises', 'sentence', 'ai', 'tts', 'voice', 'app']:
     src = (root / f'js/{name}.js').read_text(encoding='utf-8')
     src = re.sub(r'^import .*?;\n', '', src, flags=re.M)
     src = re.sub(r'^export (?=(const|function|async function|let) )', '', src, flags=re.M)

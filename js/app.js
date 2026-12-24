@@ -1,7 +1,8 @@
 import { PERSONS, PRAISE, COMFORT, LEVELS, BADGES } from './data.js';
 import { TOPICS } from './content.js';
 import { state, save, replaceState, profile, newProfile, allUnits, themes, unitById, dayKey, wordId, grade, stats, touchDay, liveStreak } from './store.js';
-import { buildTraining, anyTask, recommend, nextUnit, topicStat, topicById, nextTopic, unitPct, hardCount, placeExercise, placeStep, PLACE_LEN, allStories, buildSession, storyExercises, collectWords, checkTyped, similar, shuffle, pick } from './exercises.js';
+import { buildTraining, anyTask, recommend, nextUnit, topicStat, topicById, nextTopic, unitPct, hardCount, placeExercise, placeStep, PLACE_LEN, allStories, buildSession, storyExercises, collectWords, checkTyped, similar, shuffle, pick, coverStat, buildCover, markCover } from './exercises.js';
+import { say, hush, initTTS, ttsInfo, speechPaths, choosePath, canSpeakKi } from './tts.js';
 import { compare, localCheck, pieces } from './sentence.js';
 import { voiceMode, startVoice, stopVoice, initVoice } from './voice.js';
 import { cancelAI, setProgress, aiReady, aiMode, canSendPhotos, initAI, provider, testAI, analysePhotos, moreExercises, explainMistake, correctSentence, wishUnit, toUnit, mergeMore, unitFromText, photoPrompt, morePrompt, copyText, parseJSON } from './ai.js';
@@ -15,7 +16,6 @@ let S = null;        // laufende Lerneinheit
 let M = null;        // Memory-Spiel
 let photos = [];     // ausgewählte Fotos (verkleinert, nur im Arbeitsspeicher)
 let lastSummary = null;
-let ttsClaude = null; // Ersatzstimme auf claude.ai, falls das Gerät keine italienische Stimme hat
 const PREVIEW = !!window.claude || !!window.PARLA_KEY; // Testansicht mit Beispielperson und Neuigkeiten
 
 // ---------- Zeichnungen ----------
@@ -96,23 +96,9 @@ function installCard() {
 function go(name, params = {}) { if (name !== 'session') stopVoice(true); view = { name, ...params }; render(); window.scrollTo(0, 0); }
 
 // ---------- Sprache: Vorlesen und Zuhören ----------
-let voices = [];
-const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) { /* nicht verfügbar */ } };
-if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+initTTS({ silent: () => toast('Das Gerät hat keinen Ton ausgegeben. Unter „Mehr“ hilft der Hörtest weiter.', 7000) });
 
-function speak(text, slow) {
-  if (!('speechSynthesis' in window) || !text) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/___/g, ' '));
-    u.lang = 'it-IT';
-    const v = voices.find(x => /^it[-_]/i.test(x.lang) && x.localService) || voices.find(x => /^it[-_]/i.test(x.lang));
-    if (v) u.voice = v;
-    else if (ttsClaude) { ttsClaude.speak(text.replace(/___/g, ' '), { language: 'it', rate: slow ? 0.7 : Math.max(0.7, Math.min(1.5, profile()?.prefs.rate || 0.85)) }).catch(() => {}); return; }
-    u.rate = slow ? 0.55 : (profile()?.prefs.rate || 0.85);
-    speechSynthesis.speak(u);
-  } catch (e) { /* Vorlesen ist optional */ }
-}
+const speak = (text, slow) => say(text, { rate: slow ? 0.55 : profile()?.prefs.rate || 0.85 });
 
 let actx = null;
 function ding(ok) {
@@ -139,17 +125,17 @@ function toast(msg, ms = 3200) {
   setTimeout(() => t.remove(), ms);
 }
 let busyTimer = null;
-function busy(messages) {
+function busy(messages, note = 'Das dauert meistens unter einer halben Minute. Bitte die App geöffnet lassen.') {
   unbusy();
   const el = document.createElement('div');
   el.id = 'busy';
-  el.innerHTML = `<div class="busy-box"><div class="spinner"></div><p id="busy-msg">${esc(messages[0])}</p><p class="muted" id="busy-note">Das dauert meistens unter einer halben Minute. Bitte die App geöffnet lassen.</p><button class="btn ghost" data-act="cancelBusy">Abbrechen</button></div>`;
+  el.innerHTML = `<div class="busy-box"><div class="spinner"></div><p id="busy-msg">${esc(messages[0])}</p><p class="muted" id="busy-note">${esc(note)}</p><button class="btn ghost" data-act="cancelBusy">Abbrechen</button></div>`;
   document.body.appendChild(el);
   setProgress(() => { const n = document.getElementById('busy-note'); if (n) n.textContent = 'Der Dienst ist gerade langsam. Ich versuche es auf einem anderen Weg.'; });
   // Der Bildschirm soll nicht ausgehen, denn sonst bricht das iPhone die Anfrage ab.
   navigator.wakeLock?.request('screen').then(l => { if (document.getElementById('busy') === el) wake = l; else l.release(); }).catch(() => {});
   let i = 0;
-  busyTimer = setInterval(() => { i = (i + 1) % messages.length; const m = document.getElementById('busy-msg'); if (m) m.textContent = messages[i]; }, 3500);
+  if (messages.length > 1) busyTimer = setInterval(() => { i = (i + 1) % messages.length; const m = document.getElementById('busy-msg'); if (m) m.textContent = messages[i]; }, 3500);
 }
 let wake = null;
 function unbusy() { clearInterval(busyTimer); setProgress(null); wake?.release?.().catch(() => {}); wake = null; document.getElementById('busy')?.remove(); }
@@ -208,6 +194,17 @@ function cfgText(p, c) {
 const bar = pct => `<span class="bar"><i style="width:${pct}%"></i></span>`;
 const card2 = (act, attrs, icon, title, sub, on) => `<button class="choice ${on ? 'on' : ''}" data-act="${act}" ${attrs} ${on === undefined ? '' : `aria-pressed="${!!on}"`}><span class="cemoji">${icon}</span><span class="grow"><b>${title}</b><small>${sub}</small></span>${on ? ic('check', 'tick') : ''}</button>`;
 const head = (title, to = 'practice') => `<button class="back" data-act="go" data-to="${to}">${ic('back')} Zurück</button><h1>${title}</h1>`;
+
+// Auswahl der Übungslänge für eine eigene Lektion.
+function coverCard(p, u) {
+  const c = coverStat(p, u), full = !c.open.length;
+  const what = [[c.n.w, 'Wort', 'Wörter'], [c.n.s, 'Satz', 'Sätze'], [c.n.v, 'Verbform', 'Verbformen'], [c.n.x, 'Aufgabe', 'Aufgaben'], [c.n.g, 'Regel', 'Regeln'], [c.n.l, 'Geschichte', 'Geschichten']].filter(x => x[0]).map(([n, a, b]) => `${n} ${n === 1 ? a : b}`).join(', ');
+  const total = full ? coverStat({ ...p, cover: {} }, u).min : c.min;
+  const opt = (min, icon, title, sub) => card2('cover', `data-id="${u.id}" data-min="${min}"`, icon, title, sub);
+  return `<section class="cover"><h2>Wie viel möchten Sie üben?</h2><div class="grid2">${[[5, '☕', 'Kurz'], [10, '🚶', 'Mittel'], [20, '🚴', 'Lang'], [30, '⛰️', 'Sehr lang']].filter(([m]) => m === 5 || m < total * 1.3).map(([m, i, l]) => opt(m, i, `${m} Minuten`, l)).join('')}</div>
+    ${opt(0, '🎯', full ? 'Alles noch einmal üben' : c.done ? 'Alles Übrige üben' : 'Alles aus der Lektion üben', `Ungefähr ${total} Minuten. Pausen sind jederzeit möglich.`)}
+    <div class="card"><b>${full ? '🏅 Alles einmal geschafft' : `${c.done} von ${c.all} Inhalten geschafft`}</b>${bar(c.pct)}<p class="muted">${what}. Jede Runde macht dort weiter, wo Sie aufgehört haben. So kommt der ganze Inhalt an die Reihe.</p></div></section>`;
+}
 
 const unitRow = (p, u) => `<button class="unit" data-act="openUnit" data-id="${u.id}"><span class="uemoji">${esc(u.emoji)}</span><span class="grow"><b>${esc(u.title)}</b><small>${u.vocab.length} Wörter${u.created ? ', ' + new Date(u.created).toLocaleDateString('de-DE') : ''}</small>${bar(unitPct(p, u))}</span>${ic('chev')}</button>`;
 const ruleBox = t => `<section class="card rule"><p>${esc(t.rule)}</p><table class="conj">${t.table.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="it">${esc(b)}</td></tr>`).join('')}</table></section>`;
@@ -370,15 +367,17 @@ const views = {
       <button class="back" data-act="go" data-to="${u.builtin ? 'vocab' : 'units'}">${ic('back')} Zurück</button>
       <h1>${esc(u.emoji)} ${esc(u.title)}</h1>
       <p>${esc(u.summary)}</p>
-      <button class="btn primary huge" data-act="startUnit" data-id="${u.id}">${ic('play')} ${p.prefs.min} Minuten üben</button>
+      ${u.builtin ? `<button class="btn primary huge" data-act="startUnit" data-id="${u.id}">${ic('play')} ${p.prefs.min} Minuten üben</button>` : coverCard(p, u)}
       ${(u.stories || []).map((s, i) => `<button class="btn ghost" data-act="story" data-id="${u.id}" data-i="${i}">📖 Geschichte: ${esc(s.title)}</button>`).join('')}
       ${u.builtin ? '' : `<button class="btn ghost" data-act="more" data-id="${u.id}">✨ Neue, weiterführende Aufgaben erzeugen</button>`}
       ${(u.grammar || []).map(g => `<section class="card"><p class="label">Grammatik</p><h2>${esc(g.title)}</h2><p>${esc(g.text)}</p>${g.examples.map(x => `<div class="row ex"><div class="grow"><p class="it">${esc(x.it)}</p><p class="muted">${esc(x.de)}</p></div>${sayBtn(x.it)}</div>`).join('')}</section>`).join('')}
       ${(u.verbs || []).map(v => `<section class="card"><p class="label">Verb</p><h2>${esc(v.inf)} <small>${esc(v.de)}</small></h2><table class="conj">${v.forms.map((f, i) => `<tr><td>${PERSONS[i]}</td><td><b>${esc(f)}</b></td><td>${sayBtn(PERSONS[i].split(' / ')[0] + ' ' + f, 'sm')}</td></tr>`).join('')}</table></section>`).join('')}
       ${u.culture ? `<section class="card accent"><p class="label">Italien entdecken</p><h2>${esc(u.culture.title)}</h2><div class="row"><p class="it grow">${esc(u.culture.it)}</p>${sayBtn(u.culture.it)}</div><details><summary>Übersetzung zeigen</summary><p>${esc(u.culture.de)}</p></details></section>` : ''}
+      ${(u.unclear || []).length ? `<section class="card warn"><h2>Nicht sicher lesbar</h2><ul>${u.unclear.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="muted">Diese Stellen fehlen in der Lektion. Ein Foto aus der Nähe hilft.</p></section>` : ''}
+      ${(u.sentences || []).length ? `<details class="card"><summary>Sätze aus dem Unterricht (${u.sentences.length})</summary>${u.sentences.map((x, i) => `<div class="row ex"><div class="grow"><p class="it">${esc(x.it)}</p><p class="muted">${esc(x.de)}</p></div>${view.edit ? `<button class="del" data-act="delSent" data-i="${i}" aria-label="Satz entfernen">✕</button>` : sayBtn(x.it)}</div>`).join('')}</details>` : ''}
       <h2>Wörter (${u.vocab.length})</h2>
       <div class="words">${u.vocab.map((v, i) => `<div class="word"><button class="grow wbtn" data-act="say" data-text="${esc(v.it)}"><span class="wemoji">${esc(v.emoji || '🔊')}</span><span><b>${esc(v.it)}</b>${v.isNew ? ' <em class="tag">neu</em>' : ''}<small>${esc(v.de)}</small></span></button>${dots(v)}${view.edit ? `<button class="del" data-act="delWord" data-i="${i}" aria-label="Wort entfernen">✕</button>` : ''}</div>`).join('')}</div>
-      ${u.builtin ? '' : `<div class="stack"><button class="btn ghost" data-act="shareUnit" data-id="${u.id}">📤 Lektion an ein anderes Handy senden</button><button class="btn ghost" data-act="toggleEdit">${view.edit ? 'Fertig' : '✏️ Falsch erkannte Wörter entfernen'}</button><button class="btn danger" data-act="delUnit" data-id="${u.id}">Lektion löschen</button></div>`}
+      ${u.builtin ? '' : `<div class="stack"><button class="btn ghost" data-act="shareUnit" data-id="${u.id}">📤 Lektion an ein anderes Handy senden</button><button class="btn ghost" data-act="toggleEdit">${view.edit ? 'Fertig' : '✏️ Falsch Erkanntes entfernen'}</button><button class="btn danger" data-act="delUnit" data-id="${u.id}">Lektion löschen</button></div>`}
     </main>${tabbar('units')}`;
   },
 
@@ -466,6 +465,7 @@ const views = {
         <p class="label">Schriftgröße</p>${seg('font', [[1, 'Normal'], [1.15, 'Groß'], [1.3, 'Sehr groß']], p.prefs.font)}
         <p class="label">Vorlesetempo</p>${seg('rate', [[0.65, 'Langsam'], [0.85, 'Normal'], [1, 'Schnell']], p.prefs.rate)}
         <button class="btn ghost" data-act="say" data-text="Buongiorno! Come sta oggi?">🔊 Probe hören</button>
+        <button class="btn ghost" data-act="go" data-to="sound">👂 Kein Ton? Zum Hörtest</button>
         <p class="label">Töne bei richtig und falsch</p>${seg('sound', [[true, 'An'], [false, 'Aus']], p.prefs.sound)}
       </section>
       <section class="card"><h2>Lernen</h2>
@@ -499,6 +499,21 @@ const views = {
     </main>${tabbar('settings')}`;
   },
 
+  // Findet heraus, auf welchem Weg dieses Gerät hörbar spricht.
+  sound() {
+    const paths = speechPaths(), i = view.step || 0, end = i >= paths.length;
+    const names = { std: 'Stimme des Geräts', alt: 'Stimme des Geräts, einfache Wiedergabe', ki: 'Stimme von Google Gemini' };
+    if (end) return `<main class="page">${head('Hörtest', 'settings')}
+      <section class="card warn"><h2>Bitte diese Punkte prüfen</h2><ol class="steps"><li>Die Lautstärke mit den Tasten an der Seite erhöhen, während die App spricht.</li>${isIOS ? '<li>Den Stummmodus ausschalten, entweder am Schalter an der Seite oder im Kontrollzentrum über das Glockensymbol.</li>' : ''}<li>Prüfen, ob Kopfhörer oder ein Bluetooth-Lautsprecher verbunden sind.</li>${isIOS ? '<li>In den iPhone-Einstellungen unter Bedienungshilfen und „Gesprochene Inhalte“ bei „Stimmen“ eine italienische Stimme laden.</li>' : ''}</ol>
+      ${canSpeakKi() ? '' : '<p>Mit einem Gemini-Schlüssel unter „KI-Zugang“ prüft der Hörtest zusätzlich eine Stimme von Google.</p>'}</section>
+      <button class="btn primary" data-act="soundPlay" data-step="0">Noch einmal testen</button>
+      <p class="muted small">Für die Fehlersuche: ${esc(view.log.join(' | '))}</p></main>${tabbar('settings')}`;
+    return `<main class="page">${head('Hörtest', 'settings')}<p>Weg ${i + 1} von ${paths.length}: ${names[paths[i]]}</p>
+      ${view.played ? `<section class="card"><h2>Haben Sie „Buongiorno! Come sta oggi?“ gehört?</h2><button class="btn primary" data-act="soundYes">Ja, gut zu hören</button><button class="btn ghost" data-act="soundPlay" data-step="${i}">Noch einmal abspielen</button><button class="btn ghost" data-act="soundPlay" data-step="${i + 1}">Nein, ich höre nichts</button></section>`
+        : `<button class="btn primary huge" data-act="soundPlay" data-step="${i}">🔊 Satz abspielen</button>`}
+      ${paths[i] === 'ki' ? '<p class="muted">Diese Stimme braucht Internet und einige Sekunden. Die Sätze werden an Google gesendet. Das kostenlose Tageskontingent ist klein, bereits gehörte Sätze bleiben aber gespeichert.</p>' : ''}</main>${tabbar('settings')}`;
+  },
+
   session(p) { return sessionView(p); },
 
   summary(p) {
@@ -516,6 +531,7 @@ const views = {
       ${r.levelMsg ? `<p class="card">${r.levelMsg}</p>` : ''}
       ${r.badges.map(b => `<div class="card accent"><h2>${b.emoji} Neues Abzeichen: ${b.name}</h2><p>${b.text}</p></div>`).join('')}
       ${r.wrong.length ? `<section class="card left"><h2>Zum Merken</h2>${r.wrong.map(w => `<div class="row ex"><p class="it grow">${esc(w)}</p>${sayBtn(w, 'sm')}</div>`).join('')}</section>` : ''}
+      ${r.opts.cover && unitById(r.opts.cover) ? (c => `<section class="card"><h2>${c.open.length ? `${c.done} von ${c.all} Inhalten der Lektion geschafft` : '🏅 Alles aus dieser Lektion geübt'}</h2>${bar(c.pct)}<p class="muted">${c.open.length ? 'Die nächste Runde macht genau hier weiter.' : 'Die nächste Runde beginnt mit neuen Aufgaben von vorn.'}</p></section>`)(coverStat(p, unitById(r.opts.cover))) : ''}
       ${r.rated ? '<p class="card">Danke, das merke ich mir für das nächste Mal.</p>' : `<section class="card"><h2>Wie war es?</h2><div class="seg">${[['0.4', 'Zu leicht'], ['0', 'Genau richtig'], ['-0.4', 'Zu schwer']].map(([v, l]) => `<button data-act="rate" data-v="${v}">${l}</button>`).join('')}</div></section>`}
       <button class="btn primary huge" data-act="go" data-to="home">Fertig für heute</button>
       <button class="btn ghost" data-act="again">Noch eine Runde</button>
@@ -538,6 +554,14 @@ function train(cfg, title) {
   const p = profile(), list = buildTraining(p, cfg);
   if (!list.length) { toast('Dafür gibt es noch nicht genug Material. Bitte ein anderes Thema wählen.'); return; }
   startSession(title || (cfg.focus === 'auto' ? 'Tagesübung' : cfgText(p, cfg)), list, { cfg });
+}
+
+// Übt eine eigene Lektion der Reihe nach. min 0 bedeutet: alles, was noch offen ist.
+function trainCover(id, min) {
+  const p = profile(), u = unitById(id);
+  if (!u) return;
+  if (!coverStat(p, u).open.length) p.cover[id] = [];   // alles geschafft, neue Runde
+  startSession(u.title, buildCover(p, u, min), { cover: id, min });
 }
 
 function resetAnswer() {
@@ -688,6 +712,7 @@ function settle(ok, { correct = '', given = '', note = '', showCorrect = false, 
   S.xp += ok ? (ex.retry || S.tip ? 5 : 10) : 2;
   if (!S.opts.place) (ex.items || []).forEach(id => grade(p, id, ok));
   if (ex.xid) p.done[ex.xid] = (p.done[ex.xid] || 0) + 1;
+  if (ok && ex.ck && S.opts.cover) markCover(p, S.opts.cover, ex.ck);
   if (S.opts.place) { S.est = Math.max(1, Math.min(5, S.est + placeStep(ok, S.i))); S.used.push(ex.items[0]); }
   else if (p.auto && ex.k !== 'free') p.level = Math.max(1, Math.min(5, p.level + (ok ? 0.05 : -0.12)));
   if (!ok) {
@@ -745,7 +770,9 @@ function check() {
 }
 
 function next() {
-  window.speechSynthesis?.cancel?.();
+  hush();
+  const old = S.list[S.i];
+  if (S.opts.cover && old?.ck && (old.k === 'rule' || old.k === 'read')) markCover(profile(), S.opts.cover, old.ck);
   const p = profile(), sec = (Date.now() - S.t0) / 1000;
   if (sec > 2) p.pace = p.pace * 0.93 + Math.min(80, sec) * 0.07;   // eigenes Tempo, damit die Minutenangabe stimmt
   S.i++;
@@ -818,14 +845,14 @@ async function addPhotos(files) {
 
 async function analyse(again) {
   const note = typeof again === 'string' ? again : document.getElementById('note')?.value || '';
-  busy(['Ich schaue mir die Fotos an …', 'Ich lese die Handschrift …', 'Ich sammle die neuen Wörter …', 'Ich denke mir passende Übungen aus …', 'Ich schreibe eine kleine Geschichte …', 'Gleich fertig …']);
+  busy(['Ich schaue mir die Fotos an …'], `Ich erfasse den ganzen Inhalt. Das dauert meistens ${photos.length > 2 ? 'ein bis zwei Minuten' : 'etwa eine Minute'}. Bitte die App geöffnet lassen.`);
   try {
-    const unit = toUnit(await analysePhotos(photos, note, profile().level));
+    const raw = await analysePhotos(photos, note, profile().level, m => { const el = document.getElementById('busy-msg'); if (el) el.textContent = m; }), unit = toUnit(raw);
     if (!unit.vocab.length && !unit.pool.length) throw new Error('Auf den Fotos war nichts Italienisches zu erkennen. Bitte bei gutem Licht noch einmal fotografieren.');
     state.units.unshift(unit); photos = [];
     awardBadges(profile()); save();
     go('unit', { id: unit.id });
-    toast('Die neue Lektion ist fertig. Buono studio!');
+    toast(raw.partial ? 'Die neue Lektion ist fertig. Nur die Geschichte fehlt, sie lässt sich über „Neue Aufgaben erzeugen“ ergänzen.' : 'Die neue Lektion ist fertig. Buono studio!', raw.partial ? 7000 : 3200);
   } catch (e) {
     unbusy();
     if (e.cancelled) return;
@@ -876,6 +903,14 @@ const actions = {
   cancelBusy: () => cancelAI(),
   go: el => go(el.dataset.to),
   say: el => speak(el.dataset.text),
+  // Das Abspielen geschieht direkt beim Antippen, sonst lässt iOS keinen Ton zu.
+  soundPlay: el => {
+    const step = +el.dataset.step, path = speechPaths()[step], log = view.log || [];
+    if (view.played) log.push(`${ttsInfo.path}: ${ttsInfo.voice}, ${ttsInfo.result}`);
+    if (path) say('Buongiorno! Come sta oggi?', { path, rate: profile()?.prefs.rate || 0.85 }); else log.push(navigator.userAgent.replace(/^.*?\(/, '('));
+    view = { name: 'sound', step, played: !!path, log: step ? log : [] }; render();
+  },
+  soundYes: () => { choosePath(speechPaths()[view.step]); go('settings'); toast('Gut. Die App spricht ab jetzt auf diesem Weg.'); },
   saySlow: el => speak(el.dataset.text, true),
   pickAvatar: el => { const n = document.getElementById('pname').value; view.av = +el.dataset.i; render(); document.getElementById('pname').value = n; },
   addProfile: () => {
@@ -886,7 +921,7 @@ const actions = {
   },
   pickProfile: el => { state.current = el.dataset.id; save(); go('home'); },
   start: el => launch(el.dataset.mode, el.dataset.unit),
-  again: () => { const o = lastSummary.opts; if (o.any) actions.freeOne(); else if (o.cfg) train(o.cfg); else if (o.mode) launch(o.mode, o.unitId); else go('home'); },
+  again: () => { const o = lastSummary.opts; if (o.any) actions.freeOne(); else if (o.cover) trainCover(o.cover, o.min || profile().prefs.min); else if (o.cfg) train(o.cfg); else if (o.mode) launch(o.mode, o.unitId); else go('home'); },
   // Tagesempfehlung und Trainingsassistent
   startToday: () => { const p = profile(), rec = recommend(p); train(rec.cfg, rec.title); },
   quickMin: el => { profile().prefs.min = +el.dataset.m; save(); render(); },
@@ -961,7 +996,9 @@ const actions = {
   more: el => more(el.dataset.id),
   toggleEdit: () => { view.edit = !view.edit; render(); },
   delWord: el => { const u = unitById(view.id); u.vocab.splice(+el.dataset.i, 1); save(); render(); },
-  delUnit: async el => { if (await confirmBox('Diese Lektion wirklich löschen?', 'Löschen')) { state.units = state.units.filter(u => u.id !== el.dataset.id); save(); go('units'); } },
+  delSent: el => { const u = unitById(view.id); u.sentences.splice(+el.dataset.i, 1); save(); const y = scrollY; render(); document.querySelector('details.card')?.setAttribute('open', ''); scrollTo(0, y); },
+  cover: el => trainCover(el.dataset.id, +el.dataset.min),
+  delUnit: async el => { if (await confirmBox('Diese Lektion wirklich löschen?', 'Löschen')) { state.units = state.units.filter(u => u.id !== el.dataset.id); state.profiles.forEach(p => { delete p.cover[el.dataset.id]; }); save(); go('units'); } },
   rmPhoto: el => { photos.splice(+el.dataset.i, 1); render(); },
   analyse,
   manual: () => {
@@ -1041,7 +1078,7 @@ const actions = {
     Object.assign(p, n, { id: p.id }); save(); go('home');
   },
   // Lerneinheit
-  quit: async () => { if (await confirmBox('Übung unterbrechen? Sie können später an derselben Stelle weitermachen.', 'Unterbrechen')) { window.speechSynthesis?.cancel?.(); keep(); S = null; go('home'); } },
+  quit: async () => { if (await confirmBox('Übung unterbrechen? Sie können später an derselben Stelle weitermachen.', 'Unterbrechen')) { hush(); keep(); S = null; go('home'); } },
   sel: el => { S.sel = +el.dataset.i; render(); },
   check, next,
   showDe: () => { S.showDe = true; render(); },
@@ -1064,7 +1101,7 @@ const actions = {
     const cur = S, ex = S.list[S.i], long = ex.k !== 'speak';
     // Verspätete Ergebnisse zählen nur, solange dieselbe Aufgabe noch offen ist.
     const active = () => S === cur && S.list[S.i] === ex && S.phase === 'ask';
-    window.speechSynthesis?.cancel?.();
+    hush();
     if (long) { S.text = ''; S.spokenText = false; }
     startVoice({
       state: v => { if (S === cur && S.list[S.i] === ex) { S.voice = v; if (S.phase === 'ask') render(); } },
@@ -1152,7 +1189,7 @@ if (!window.claude && !window.PARLA_KEY && 'serviceWorker' in navigator && locat
 const setup = location.hash.match(/^#k=(.+)$/);
 if (setup) { try { state.settings.apiKey = decodeURIComponent(setup[1]); state.settings.gem = null; save(); setTimeout(() => toast('✓ Der KI-Zugang ist eingerichtet.', 5000), 400); } catch (e) { /* ungültiger Link */ } }
 initDesktop();
-window.claude?.use?.('tts').then(t => { ttsClaude = t; }).catch(() => {});
+window.claude?.use?.('tts').then(t => initTTS({ claude: t })).catch(() => {});
 initVoice(() => { if (S && S.phase === 'ask' && S.voice === 'idle' || view.name === 'practice') render(); });
 initAI(() => { if (!S && view.name !== 'memory') render(); });
 navigator.storage?.persist?.().catch?.(() => {});

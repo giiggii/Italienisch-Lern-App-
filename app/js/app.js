@@ -2,6 +2,7 @@ import { STARTER, PERSONS, PRAISE, COMFORT, LEVELS, BADGES } from './data.js';
 import { state, save, replaceState, profile, newProfile, allUnits, unitById, dayKey, wordId, grade, stats, touchDay, liveStreak } from './store.js';
 import { buildSession, storyExercises, collectWords, checkTyped, similar, shuffle, pick } from './exercises.js';
 import { cancelAI, setProgress, aiReady, aiMode, canSendPhotos, initAI, provider, testAI, analysePhotos, moreExercises, explainMistake, toUnit, mergeMore, unitFromText, photoPrompt, morePrompt, copyText, parseJSON } from './ai.js';
+import { say, hush, initTTS, beforeMic } from './tts.js';
 
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
@@ -51,22 +52,9 @@ function installCard() {
 function go(name, params = {}) { view = { name, ...params }; render(); window.scrollTo(0, 0); }
 
 // ---------- Sprache: Vorlesen und Zuhören ----------
-let voices = [];
-const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) { /* nicht verfügbar */ } };
-if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+initTTS({ silent: () => toast('Das Gerät hat keinen Ton ausgegeben. Bitte Lautstärke und Stummschalter prüfen.', 7000) });
 
-function speak(text, slow) {
-  if (!('speechSynthesis' in window) || !text) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/___/g, ' '));
-    u.lang = 'it-IT';
-    const v = voices.find(x => /^it[-_]/i.test(x.lang) && x.localService) || voices.find(x => /^it[-_]/i.test(x.lang));
-    if (v) u.voice = v;
-    u.rate = slow ? 0.55 : (profile()?.prefs.rate || 0.85);
-    speechSynthesis.speak(u);
-  } catch (e) { /* Vorlesen ist optional */ }
-}
+const speak = (text, slow) => say(text, { rate: slow ? 0.55 : profile()?.prefs.rate || 0.85 });
 
 // In der eingebetteten Ansicht auf claude.ai ist das Mikrofon gesperrt, dort wird das Nachsprechen selbst bestätigt.
 const SR = window.claude ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -517,7 +505,7 @@ function check() {
 }
 
 function next() {
-  window.speechSynthesis?.cancel?.();
+  hush();
   S.i++;
   if (S.i >= S.list.length) return finish();
   resetAnswer(); render(); window.scrollTo(0, 0);
@@ -730,7 +718,7 @@ const actions = {
     Object.assign(p, n, { id: p.id }); save(); go('home');
   },
   // Lerneinheit
-  quit: async () => { if (await confirmBox('Lerneinheit beenden? Die bisherigen Antworten bleiben gespeichert.', 'Beenden')) { window.speechSynthesis?.cancel?.(); S = null; go('home'); } },
+  quit: async () => { if (await confirmBox('Lerneinheit beenden? Die bisherigen Antworten bleiben gespeichert.', 'Beenden')) { hush(); S = null; go('home'); } },
   sel: el => { S.sel = +el.dataset.i; render(); },
   check, next,
   showDe: () => { S.showDe = true; render(); },
@@ -753,7 +741,7 @@ const actions = {
     // Verspätete Ergebnisse zählen nur, solange dieselbe Aufgabe noch offen ist.
     const active = () => S === cur && S.list[S.i] === ex && S.phase === 'ask';
     try {
-      window.speechSynthesis?.cancel?.();
+      hush();
       rec = new SR(); rec.lang = 'it-IT'; rec.interimResults = false; rec.maxAlternatives = 3;
       rec.onresult = e => {
         if (!active()) return;
@@ -764,7 +752,7 @@ const actions = {
       };
       rec.onerror = () => { if (!active()) return; S.listening = false; render(); toast('Das Mikrofon konnte nicht verwendet werden. Sprechen Sie einfach laut nach und tippen Sie auf den Knopf unten.', 5000); };
       rec.onend = () => { if (active() && S.listening) { S.listening = false; render(); } };
-      S.listening = true; rec.start(); render();
+      S.listening = true; beforeMic(); rec.start(); render();
     } catch (e) { S.listening = false; toast('Das Mikrofon steht hier nicht zur Verfügung.'); }
   },
   why: async el => {

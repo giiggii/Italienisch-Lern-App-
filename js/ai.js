@@ -2,6 +2,7 @@
 // Der Schlüssel liegt nur auf dem Gerät (Einstellungen) oder alternativ hinter einem eigenen Proxy.
 import { state, save, norm, stripAcc } from './store.js';
 import { LEVELS } from './data.js';
+import { bare } from './exercises.js';
 
 const API_URL = 'https://api.anthropic.com/v1/messages';
 
@@ -39,11 +40,13 @@ function toBlob(dataUrl) {
   return new Blob([arr], { type: (head.match(/data:(.*?);/) || [])[1] || 'image/jpeg' });
 }
 
-async function ask(text, opts = {}) {
+// Mehrere zusammengehörige Anfragen laufen als eine Aufgabe und lassen sich gemeinsam abbrechen.
+async function job(fn) {
   const own = running = new AbortController();
-  try { return await askRoute(text, opts); } finally { if (running === own) running = null; }
+  try { return await fn(); } finally { if (running === own) running = null; }
 }
-async function askRoute(text, { images = [], quick = false, effort = 'low', maxTokens = 16000, audio = '' } = {}) {
+const ask = (text, opts = {}) => (opts.part ? askRoute(text, opts) : job(() => askRoute(text, opts)));
+async function askRoute(text, { images = [], quick = false, effort = 'low', maxTokens = 16000, audio = '', part = '' } = {}) {
   if (sampleFn) {
     try {
       const opts = { cache: false, modelTier: quick ? 'quick' : 'default' };
@@ -56,7 +59,7 @@ async function askRoute(text, { images = [], quick = false, effort = 'low', maxT
       throw new Error(SAMPLE_ERRORS[e?.code] || (e?.code === 'truncated' ? 'Die Antwort war zu lang. Bitte weniger Fotos auf einmal senden.' : 'Claude ist gerade nicht erreichbar. Bitte später noch einmal versuchen.'));
     }
   }
-  if (provider() === 'gemini') return callGemini(text, images, { effort: quick ? 'low' : 'high', audio });
+  if (provider() === 'gemini') return callGemini(text, images, { effort: quick ? 'low' : 'high', audio, extra: part === 'extra' });
   const content = images.map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d.split(',')[1] } }));
   content.push({ type: 'text', text });
   return callClaude({ system: PERSONA, content, effort, maxTokens });
@@ -106,7 +109,7 @@ async function geminiModels(key) {
 }
 
 // effort: 'low' für kurze Antworten, 'high' für ganze Lektionen. audio: Data-URL einer WAV-Aufnahme.
-async function callGemini(text, images, { effort = 'low', audio = '' } = {}) {
+async function callGemini(text, images, { effort = 'low', audio = '', extra = false } = {}) {
   const key = state.settings.apiKey, models = await geminiModels(key), big = effort === 'high';
   const user = [...images.map(url => ({ type: 'image_url', image_url: { url } })), ...(audio ? [{ type: 'input_audio', input_audio: { data: audio.split(',')[1], format: 'wav' } }] : []), { type: 'text', text }];
   const t0 = Date.now();
@@ -114,6 +117,8 @@ async function callGemini(text, images, { effort = 'low', audio = '' } = {}) {
   // Nach den eigentlichen Versuchen kommt das schnellste Modell noch einmal an die Reihe.
   // Kurze Antworten sind meist nach drei Sekunden da. Bleibt eine aus, lohnt sich ein neuer Versuch mehr als Warten.
   const fast = models.filter(m => m.includes('lite')), tries = big || !fast.length ? [...models, models[0]] : [...fast, ...fast];
+  // Zusätzliche Durchgänge dürfen fehlschlagen und sollen niemanden lange warten lassen.
+  if (extra) tries.length = Math.min(tries.length, 2);
   for (let i = 0; i < tries.length; i++) {
     const model = tries[i];
     if (last && Date.now() - t0 > (big ? 90000 : 24000)) break;   // niemand soll länger als etwa zwei Minuten warten
@@ -122,7 +127,7 @@ async function callGemini(text, images, { effort = 'low', audio = '' } = {}) {
     if (parseFloat(model.split('-')[1]) >= 3) body.reasoning_effort = effort;
     let res;
     try {
-      res = await limited(big ? 50000 : audio ? 14000 : 9000, async signal => {
+      res = await limited(extra ? 30000 : big ? 50000 : audio ? 14000 : 9000, async signal => {
         const r = await fetch(`${GEMINI}/chat/completions`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify(body), signal });
         return { ok: r.ok, status: r.status, text: await r.text() };
       });
@@ -225,7 +230,7 @@ export function photoPrompt(note, level) {
   return `Das sind Fotos der Unterlagen aus der letzten Italienischstunde (Arbeitsblätter, teils handschriftlich ausgefüllt, Grammatikübersichten, eigene Notizen, Tafelbilder).
 ${note ? 'Hinweis der Lernenden zur Stunde: ' + note + '\n' : ''}
 Aufgabe:
-1. Lies alle Fotos sorgfältig, auch die Handschrift. Erfasse, was in der Stunde gelernt wurde: Vokabeln, Wendungen, Grammatik, Verben, landeskundliche Inhalte. Korrigiere dabei stillschweigend Schreibfehler der Lernenden. Lasse aus, was du nicht sicher lesen kannst.
+1. Lies alle Fotos sorgfältig von oben nach unten, auch die Handschrift. Erfasse den gesamten Inhalt und lasse nichts weg: alle Vokabeln, Wendungen, Sätze, Dialoge, Aufgaben, Grammatik, Verben und Notizen. Korrigiere dabei stillschweigend Schreibfehler der Lernenden. Lasse aus, was du nicht sicher lesen kannst.
 2. Baue daraus eine Lektion, die den Stoff wiederholt, in neue Zusammenhänge setzt und behutsam erweitert. Verbinde die Vokabeln der Stunde mit der Grammatik der Stunde. Verwende in Beispielsätzen und Aufgaben andere Sätze als auf den Arbeitsblättern.
 3. Ergänze 3 bis 6 thematisch passende, nützliche neue Wörter und kennzeichne sie mit "new": true.
 
@@ -237,6 +242,8 @@ Gib genau dieses JSON zurück:
  "emoji": "ein passendes Emoji",
  "summary_de": "2 bis 3 Sätze: Was wurde in der Stunde gelernt?",
  "vocab": [{"it":"Wort mit Artikel bei Nomen, Verben im Infinitiv","de":"deutsche Bedeutung","emoji":"passendes Emoji oder leer","example_it":"kurzer neuer Beispielsatz, der das Wort enthält","example_de":"Übersetzung","new":false}],
+ "sentences": [{"it":"jeder vollständige italienische Satz der Unterlagen, auch aus Dialogen und gelösten Aufgaben","de":"Übersetzung"}],
+ "tasks": [{"sentence_it":"jede Aufgabe der Unterlagen als Satz mit genau einer Lücke ___","translation_de":"Übersetzung","options":["richtig","falsch1","falsch2"],"answer":"richtig","explain_de":"warum diese Form"}],
  "grammar": [{"title":"Thema","explanation_de":"einfache Erklärung in 2 bis 4 Sätzen mit Merkhilfe","examples":[{"it":"...","de":"..."}]}],
  "conjugations": [{"infinitive":"...","de":"...","forms":["io-Form","tu-Form","lui/lei-Form","noi-Form","voi-Form","loro-Form"]}],
  "story": {"title":"...","text_it":"kleine Geschichte oder Dialog mit 5 bis 8 kurzen Sätzen, die Vokabeln und Grammatik der Stunde in einer neuen Alltagssituation verwendet","text_de":"Übersetzung","questions":[{"question_de":"Verständnisfrage","options":["...","...","..."],"answer_index":0}]},
@@ -244,14 +251,14 @@ Gib genau dieses JSON zurück:
  "exercises": [ 14 bis 18 Aufgaben, gemischt aus allen vier Formaten und über die Stufen 1 bis 5 verteilt, mit Schwerpunkt auf dem aktuellen Niveau ]
 }
 Alle Felder, die auf "_it" enden, enthalten ausschließlich Italienisch, alle Felder auf "_de" ausschließlich Deutsch. Lies jeden italienischen Satz vor der Ausgabe noch einmal und verbessere Artikel, Endungen und Wortstellung.
-"conjugations" enthält nur Verben im Präsens, die in der Stunde vorkamen (höchstens 4). "vocab" enthält höchstens 30 Einträge. Wenn auf den Fotos nichts Italienisches erkennbar ist, gib {"error":"kurze deutsche Erklärung, was auf dem Foto fehlt"} zurück.
+"conjugations" enthält nur Verben im Präsens, die in der Stunde vorkamen . "vocab" enthält alle Wörter und Wendungen der Unterlagen. Wenn auf den Fotos nichts Italienisches erkennbar ist, gib {"error":"kurze deutsche Erklärung, was auf dem Foto fehlt"} zurück.
 
 ${EXERCISE_SPEC}`;
 }
 
 // Lektion zu einem frei formulierten Wunsch, ohne Fotos.
 export function wishPrompt(wish, level) {
-  const p = photoPrompt('', level), a = p.indexOf('Aktuelles Niveau der Lernenden');
+  const p = photoPrompt('', level).replace(/ "(sentences|tasks)": .*\n/g, ''), a = p.indexOf('Aktuelles Niveau der Lernenden');
   return `Die Lernenden wünschen sich eine neue Übungslektion zu diesem Thema: „${wish.slice(0, 200)}“
 
 Aufgabe: Baue eine Lektion mit 10 bis 14 nützlichen Vokabeln und Wendungen, einem kleinen, dazu passenden Grammatikpunkt und Aufgaben in alltagsnahen Situationen. Setze "new" bei allen Vokabeln auf false.
@@ -260,11 +267,140 @@ Aufgabe: Baue eine Lektion mit 10 bis 14 nützlichen Vokabeln und Wendungen, ein
 }
 export const wishUnit = async (wish, level) => parseJSON(await ask(wishPrompt(wish, level), { effort: 'medium', maxTokens: 20000 }));
 
-export async function analysePhotos(images, note, level) {
-  const out = parseJSON(await ask(photoPrompt(note, level), { images, effort: 'medium', maxTokens: 20000 }));
-  if (out.error) throw new Error(String(out.error));
+// ---------- Fotos vollständig auswerten ----------
+const CONTENT_SPEC = `{
+ "vocab": [{"it":"Wort oder Wendung","de":"deutsche Bedeutung","emoji":"passendes Emoji oder leer"}],
+ "sentences": [{"it":"vollständiger italienischer Satz","de":"deutsche Übersetzung"}],
+ "tasks": [{"sentence_it":"italienischer Satz mit genau einer Lücke ___","translation_de":"Übersetzung des ganzen Satzes","options":["richtig","falsch1","falsch2"],"answer":"richtig","explain_de":"kurz, warum diese Form"}],
+ "grammar": [{"title":"Thema","explanation_de":"einfache Erklärung in 2 bis 4 Sätzen mit Merkhilfe","examples":[{"it":"...","de":"..."}]}],
+ "conjugations": [{"infinitive":"...","de":"...","forms":["io-Form","tu-Form","lui/lei-Form","noi-Form","voi-Form","loro-Form"]}]
+}
+So füllst du die Felder:
+- "vocab": Jede Vokabel aus Wortlisten und Notizen, ohne Ausnahme. Dazu jedes Nomen, Verb und Adjektiv und jede feste Wendung aus Sätzen, Dialogen und Aufgaben, auch wenn das Wort leicht ist. Nomen stehen im Singular mit Artikel (nur wenn das Blatt den Plural als Vokabel nennt, im Plural), Verben im Infinitiv, Adjektive in der männlichen Form. Keine Eigennamen, keine einzelnen Artikel, Pronomen oder Verbformen.
+- "sentences": Jeder vollständige italienische Satz und jede Dialogzeile, ausgefüllte Lücken mit der richtigen Lösung. Übernimm den Wortlaut des Blattes. Überschriften, Namen, Datumszeilen, Arbeitsanweisungen und Deutsches gehören nicht dazu.
+- "tasks": Jede Einzelaufgabe des Blattes, die sich als Lücke stellen lässt, einzeln und mit richtiger Lösung, auch wenn sie nicht ausgefüllt wurde.
+- "grammar": Jede Regel, jede Tabelle und jede Merknotiz.
+- "conjugations": Jedes Verb, dessen Formen auf dem Blatt geübt oder aufgelistet werden, mit allen sechs Formen im Präsens.
+Alle Felder "it", "sentence_it", "options" und "answer" sind italienisch, alle Felder auf "de" deutsch. Verbessere Schreibfehler der Lernenden stillschweigend. Felder ohne Inhalt sind leere Listen.`;
+
+const readPrompt = (note, i, n) => `Das ist ${n > 1 ? `Foto ${i} von ${n}` : 'ein Foto'} der Unterlagen aus einer Italienischstunde (Arbeitsblatt, Grammatikübersicht, eigene Notizen oder Tafelbild, teils handschriftlich).
+${note ? 'Hinweis der Lernenden zur Stunde: ' + note + '\n' : ''}
+Erfasse den GESAMTEN Inhalt. Gehe das Blatt Zeile für Zeile von oben nach unten durch, auch Randnotizen, Kästen und Tabellenspalten. Triff keine Auswahl, fasse nichts zusammen und erfinde nichts dazu. Was du nicht sicher lesen kannst, kommt nur in "unclear".
+
+Gib ein JSON-Objekt mit den folgenden Feldern zurück, zusätzlich davor "title" (kurzer deutscher Titel zum Inhalt), "emoji" (ein passendes Emoji) und danach "unclear" (Liste unleserlicher Stellen mit kurzer deutscher Angabe, wo sie stehen, sonst leer):
+${CONTENT_SPEC}
+Wenn auf dem Foto nichts Italienisches erkennbar ist, gib {"error":"kurze deutsche Erklärung, was auf dem Foto fehlt"} zurück.`;
+
+const secondLook = c => `Das Foto zeigt Unterlagen aus einer Italienischstunde. Jemand hat den Inhalt bereits abgeschrieben, dabei aber vielleicht etwas übersehen. Das wurde erfasst:
+Wörter: ${c.vocab.map(v => v.it).join(' | ')}
+Sätze: ${c.sentences.map(x => x.it).join(' | ') || 'keine'}
+Aufgaben: ${c.tasks.map(x => x.sentence_it).join(' | ') || 'keine'}
+Grammatik: ${c.grammar.map(x => x.title).join(' | ') || 'keine'}
+Verben: ${c.conjugations.map(x => x.infinitive).join(' | ') || 'keine'}
+
+Gehe das Foto noch einmal Zeile für Zeile durch und vergleiche. Gib NUR zurück, was auf dem Foto steht und oben fehlt. Fehlt nichts, sind alle Listen leer. Format:
+${CONTENT_SPEC}`;
+
+const listOf = x => (Array.isArray(x) ? x.filter(e => e && typeof e === 'object') : []);
+const FIELDS = { vocab: x => x.it, sentences: x => x.it, tasks: x => x.sentence_it, grammar: x => x.title, conjugations: x => x.infinitive };
+const sameKey = (f, x) => { const t = norm(str(FIELDS[f](x), 300)); return stripAcc(f === 'vocab' ? norm(bare(t)) : t); };
+// Fügt neue Einträge an und lässt Doppeltes weg. Liefert die Zahl der neuen Einträge.
+function mergeContent(into, raw) {
+  let added = 0;
+  for (const f of Object.keys(FIELDS)) {
+    const list = into[f] || (into[f] = []), have = new Set(list.map(x => sameKey(f, x)));
+    for (const x of listOf(raw?.[f])) { const k = sameKey(f, x); if (k && !have.has(k)) { have.add(k); list.push(x); added++; } }
+  }
+  return added;
+}
+
+const contentText = c => `Wörter: ${c.vocab.map(v => `${v.it} = ${v.de}`).join('; ')}
+Sätze: ${c.sentences.map(x => x.it).join(' | ') || 'keine'}
+Grammatik: ${c.grammar.map(g => `${g.title}: ${g.explanation_de}`).join(' | ') || 'keine besondere'}
+Verben: ${c.conjugations.map(v => v.infinitive).join(', ') || 'keine besonderen'}`;
+
+const examplesPrompt = (words, level) => `Schreibe zu jedem dieser ${words.length} italienischen Wörter einen kurzen, natürlichen Beispielsatz mit 3 bis 8 Wörtern, der genau dieses Wort enthält, möglichst in derselben Form. Aktuelles Niveau der Lernenden: ${levelText(level)}
+${words.map(v => `${v.it} = ${v.de}`).join('\n')}
+
+Lasse kein Wort aus. Gib genau dieses JSON zurück: {"examples":[{"word":"Wort wie oben","it":"Beispielsatz","de":"deutsche Übersetzung"}]}`;
+
+const buildPrompt = (c, level) => `Das ist der vollständige Inhalt der letzten Italienischstunde:
+${contentText(c)}
+
+Aktuelles Niveau der Lernenden: ${levelText(level)}
+
+Baue daraus Übungsmaterial, das den Stoff in neue Zusammenhänge setzt. Verwende andere Sätze als oben.
+Gib genau dieses JSON zurück:
+{
+ "title": "kurzer deutscher Titel der Lektion",
+ "emoji": "ein passendes Emoji",
+ "summary_de": "2 bis 3 Sätze: Was wurde in der Stunde gelernt?",
+ "new_vocab": [ 3 bis 6 thematisch passende, nützliche neue Wörter: {"it":"mit Artikel","de":"...","emoji":"","example_it":"...","example_de":"..."} ],
+ "story": {"title":"...","text_it":"kleine Geschichte oder Dialog mit 6 bis 10 kurzen Sätzen, die möglichst viele Wörter der Stunde verwendet","text_de":"Übersetzung","questions":[ 2 bis 4 Verständnisfragen: {"question_de":"...","options":["...","...","..."],"answer_index":0} ]},
+ "culture": {"title":"...","text_it":"3 bis 4 einfache Sätze zu italienischer Kultur, Küche oder Alltag, passend zum Thema","text_de":"Übersetzung"},
+ "exercises": [ 18 bis 24 Aufgaben, gemischt aus allen vier Formaten. Jeder Grammatikpunkt und jedes Verb oben kommt in mindestens drei Aufgaben vor. ]
+}
+Alle Felder, die auf "_it" enden, enthalten ausschließlich Italienisch, alle Felder auf "_de" ausschließlich Deutsch.
+
+${EXERCISE_SPEC}`;
+
+// Höchstens drei Anfragen gleichzeitig, damit das kostenlose Kontingent pro Minute reicht.
+async function inTurns(list, fn, width = 3) {
+  const out = []; let next = 0;
+  await Promise.all(Array.from({ length: Math.min(width, list.length) }, async () => { while (next < list.length) { const i = next++; out[i] = await fn(list[i], i); } }));
   return out;
 }
+
+// Schritt 1 liest jedes Foto vollständig, Schritt 2 sucht Übersehenes, Schritt 3 erfindet dazu neue Übungen.
+export const analysePhotos = (images, note, level, onStep = () => {}) => job(async () => {
+  const optional = p => p.catch(e => { if (e.cancelled) throw e; return null; });
+  let read = 0;
+  onStep(images.length > 1 ? `Ich lese die ${images.length} Fotos vollständig …` : 'Ich lese das Foto vollständig …');
+  const raws = await inTurns(images, async (img, i) => {
+    const r = parseJSON(await ask(readPrompt(note, i + 1, images.length), { images: [img], effort: 'medium', maxTokens: 20000, part: 'main' }));
+    if (images.length > 1) onStep(`${++read} von ${images.length} Fotos gelesen …`);
+    return r;
+  });
+  const good = raws.filter(r => !r.error);
+  if (!good.length) throw new Error(String(raws[0]?.error || 'Auf den Fotos war nichts Italienisches zu erkennen.'));
+
+  const all = { vocab: [], sentences: [], tasks: [], grammar: [], conjugations: [] };
+  const parts = raws.map(r => { const c = {}; mergeContent(c, r.error ? {} : r); return c; });
+  parts.forEach(c => mergeContent(all, c));
+  onStep(`${all.vocab.length} Wörter und ${all.sentences.length} Sätze gefunden. Ich prüfe, ob etwas fehlt, und baue die Übungen …`);
+
+  const example = new Map(), first = { ...all, vocab: [...all.vocab], sentences: [...all.sentences] };
+  const examples = async words => {
+    const r = await optional(ask(examplesPrompt(words, level), { effort: 'low', maxTokens: 8000, part: 'extra' }).then(parseJSON));
+    // Zuordnung über das Wort, ersatzweise über die Reihenfolge.
+    const l = listOf(r?.examples);
+    words.forEach((v, i) => { const x = l.find(e => sameKey('vocab', { it: e.word }) === sameKey('vocab', v)) || (l.length === words.length ? l[i] : null); if (x) example.set(v, x); });
+  };
+  const chunks = l => { const out = []; for (let i = 0; i < l.length; i += 20) out.push(l.slice(i, i + 20)); return out; };
+  let built = null, found = 0;
+  // Die zweite Durchsicht läuft neben dem Bau der Übungen, damit das Warten kurz bleibt.
+  await inTurns([
+    async () => { built = await optional(ask(buildPrompt(first, level), { effort: 'medium', maxTokens: 20000, part: 'main' }).then(parseJSON)); },
+    async () => {
+      for (let i = 0; i < images.length; i++) {
+        if (raws[i].error) continue;
+        const r = await optional(ask(secondLook(parts[i]), { images: [images[i]], effort: 'low', maxTokens: 12000, part: 'extra' }).then(parseJSON));
+        if (r) found += mergeContent(all, all.grammar.length ? { ...r, grammar: [] } : r);
+      }
+    },
+    ...chunks(first.vocab).map(c => () => examples(c)),
+  ], fn => fn());
+  // Nachzügler: übersehene Wörter und solche, deren Beispielsatz fehlt.
+  const open = all.vocab.filter(v => !example.has(v));
+  if (open.length) await inTurns(chunks(open), examples);
+  const vocab = all.vocab.map(v => { const x = example.get(v); return x ? { ...v, example_it: x.it, example_de: x.de } : v; });
+  const have = new Set(vocab.map(v => sameKey('vocab', v)));
+  const extra = listOf(built?.new_vocab).filter(v => !have.has(sameKey('vocab', v))).map(v => ({ ...v, new: true }));
+  return {
+    title: good[0].title, emoji: good[0].emoji, ...(built || {}), ...all, vocab: [...vocab, ...extra],
+    unclear: raws.flatMap((r, i) => (r.error ? [`Foto ${i + 1}: ${r.error}`] : (Array.isArray(r.unclear) ? r.unclear : []).map(String))), found, partial: !built,
+  };
+});
 
 // Vollständiger Text zum Kopieren in die Claude-App (Weg 3).
 export const copyText = body => PERSONA + '\n\n' + body;
@@ -377,11 +513,16 @@ function cleanVocab(list) {
   const seen = new Set(), out = [];
   for (const v of Array.isArray(list) ? list : []) {
     const it = str(v?.it, 80), de = str(v?.de, 120);
-    if (!it || !de || seen.has(it.toLowerCase())) continue;
+    if (!it || !de || seen.has(it.toLowerCase()) || /^(il|lo|la|i|gli|le|l'|un|uno|una|a|e|di|da|in)$/i.test(it)) continue;
     seen.add(it.toLowerCase());
     out.push({ it, de, emoji: str(v.emoji, 8), ex_it: str(v.example_it, 200), ex_de: str(v.example_de, 200), isNew: !!v.new });
   }
   return out;
+}
+
+function cleanSentences(list) {
+  const seen = new Set();
+  return listOf(list).map(x => ({ it: str(x.it, 240), de: str(x.de, 300) })).filter(x => { const k = norm(x.it); if (!x.it || !x.de || k === norm(x.de) || /^(lezione|unità|nome|data|esercizio|pagina)\b/i.test(x.it) || x.it.includes('___') || x.it.split(/\s+/).length < 2 || seen.has(k) || isGerman(x.it)) return false; seen.add(k); return true; });
 }
 
 function cleanStory(s) {
@@ -412,7 +553,10 @@ export function toUnit(raw) {
     })).filter(c => c.inf && c.forms.length === 6 && c.forms.every(Boolean)),
     stories: story ? [story] : [],
     culture: culture ? { title: culture.title, it: culture.it, de: culture.de } : null,
-    pool: cleanExercises(raw.exercises),
+    sentences: cleanSentences(raw.sentences),
+    unclear: (Array.isArray(raw.unclear) ? raw.unclear : []).map(x => str(x, 160)).filter(Boolean).slice(0, 12),
+    // Aufgaben vom Blatt stehen vor den neu erfundenen.
+    pool: [...cleanExercises(listOf(raw.tasks).map(t => ({ ...t, type: 'cloze', level: 2 }))).map(x => ({ ...x, sheet: true })), ...cleanExercises(raw.exercises)],
   };
 }
 

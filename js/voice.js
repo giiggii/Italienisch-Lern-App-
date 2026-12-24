@@ -1,6 +1,7 @@
 // Gesprochene Sätze in Text umwandeln. Jeder Weg liefert Text, den man vor dem Prüfen noch ändern kann.
 // sr: Spracherkennung des Browsers. dict: Diktat in Claude. rec: Aufnahme, die Gemini aufschreibt.
 import { canTranscribe, transcribe } from './ai.js';
+import { beforeMic } from './tts.js';
 
 const SRClass = window.SpeechRecognition || window.webkitSpeechRecognition;
 const iosApp = (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
@@ -20,7 +21,7 @@ export function startVoice(cb, { sentence = true } = {}) {
   stopVoice(true);
   const mode = voiceMode(), me = { cancelled: false, stop() {} };
   if (!mode) { cb.error('Das Mikrofon steht hier nicht zur Verfügung.'); return; }
-  cur = me;
+  cur = me; beforeMic();
   const live = () => cur === me && !me.cancelled;
   const end = () => { clearTimeout(me.timer); if (cur === me) { cur = null; if (!me.cancelled) cb.state('idle'); } };
   me.timer = setTimeout(() => me.stop(), MAX_MS);
