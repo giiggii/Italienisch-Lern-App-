@@ -1,5 +1,5 @@
 // Service Worker: macht die App offline nutzbar. Zuerst wird das Netz versucht, damit Aktualisierungen sofort ankommen.
-const CACHE = 'parliamo-v4';
+const CACHE = 'parliamo-v5';
 const SHELL = ['./', 'index.html', 'app/css/style.css', 'app/js/app.js', 'app/js/data.js', 'app/js/store.js', 'app/js/ai.js', 'app/js/exercises.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

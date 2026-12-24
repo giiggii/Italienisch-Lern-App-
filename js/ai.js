@@ -39,19 +39,24 @@ function toBlob(dataUrl) {
   return new Blob([arr], { type: (head.match(/data:(.*?);/) || [])[1] || 'image/jpeg' });
 }
 
-async function ask(text, { images = [], quick = false, effort = 'low', maxTokens = 16000 } = {}) {
+async function ask(text, opts = {}) {
+  const own = running = new AbortController();
+  try { return await askRoute(text, opts); } finally { if (running === own) running = null; }
+}
+async function askRoute(text, { images = [], quick = false, effort = 'low', maxTokens = 16000, audio = '' } = {}) {
   if (sampleFn) {
     try {
       const opts = { cache: false, modelTier: quick ? 'quick' : 'default' };
       if (images.length) opts.images = images.map(toBlob);
-      const r = await sampleFn(PERSONA + '\n\n' + text, opts);
+      const r = await limited(180000, () => sampleFn(PERSONA + '\n\n' + text, opts));
       if (r.truncated && !r.text.trim().endsWith('}')) throw { code: 'truncated' };
       return r.text;
     } catch (e) {
+      if (e?.cancelled || e?.slow) throw e;
       throw new Error(SAMPLE_ERRORS[e?.code] || (e?.code === 'truncated' ? 'Die Antwort war zu lang. Bitte weniger Fotos auf einmal senden.' : 'Claude ist gerade nicht erreichbar. Bitte später noch einmal versuchen.'));
     }
   }
-  if (provider() === 'gemini') return callGemini(text, images, maxTokens);
+  if (provider() === 'gemini') return callGemini(text, images, { effort: quick ? 'low' : 'high', audio });
   const content = images.map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d.split(',')[1] } }));
   content.push({ type: 'text', text });
   return callClaude({ system: PERSONA, content, effort, maxTokens });
@@ -61,47 +66,87 @@ async function ask(text, { images = [], quick = false, effort = 'low', maxTokens
 export const provider = () => (state.settings.proxyUrl || state.settings.apiKey.startsWith('sk-ant') ? 'claude' : 'gemini');
 export const testAI = async () => { parseJSON(await ask('Antworte nur mit {"ok":true}', { quick: true, maxTokens: 500 })); };
 
-const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
+// Googles Zugang im OpenAI-Format. Er nimmt Text, Fotos und Tonaufnahmen an und lässt sich direkt aus dem Browser nutzen.
+const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/openai';
+const KEY_ERROR = 'Der KI-Schlüssel wurde nicht akzeptiert. Bitte in den Einstellungen prüfen.';
 
-// Sucht das aktuelle Flash-Modell heraus, damit die App auch nach Modellwechseln bei Google weiter funktioniert.
-async function geminiModel(key) {
-  if (state.settings.gemModel) return state.settings.gemModel;
-  let model = 'gemini-flash-latest';
+// Jede KI-Anfrage hat eine Zeitgrenze und lässt sich abbrechen, damit die App nie endlos lädt.
+let running = null, onProgress = () => {};
+export const cancelAI = () => running?.abort('cancel');
+export const setProgress = fn => { onProgress = fn || (() => {}); };
+const cancelled = () => Object.assign(new Error('Abgebrochen.'), { cancelled: true });
+async function limited(ms, fn) {
+  const outer = running, c = new AbortController(), t = setTimeout(() => c.abort('timeout'), ms), stop = () => c.abort('cancel');
+  if (outer?.signal.aborted) throw cancelled();
+  outer?.signal.addEventListener('abort', stop);
   try {
-    const res = await fetch(`${GEMINI}/models?pageSize=200`, { headers: { 'x-goog-api-key': key } });
-    if (res.status === 400 || res.status === 403) throw new Error('key');
-    const names = ((await res.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-      .map(m => m.name.replace('models/', '')).filter(n => /^gemini-\d+(\.\d+)?-flash$/.test(n))
-      .sort((a, b) => parseFloat(b.split('-')[1]) - parseFloat(a.split('-')[1]));
-    if (names.length) model = names[0];
-  } catch (e) { if (e.message === 'key') throw new Error('Der KI-Schlüssel wurde nicht akzeptiert. Bitte in den Einstellungen prüfen.'); }
-  state.settings.gemModel = model; save();
-  return model;
+    // Das Rennen beendet auch Wege, die selbst kein Abbruchsignal kennen.
+    return await Promise.race([fn(c.signal), new Promise((_, no) => c.signal.addEventListener('abort', () => no(c.signal.reason)))]);
+  } catch (e) {
+    if (c.signal.aborted) throw c.signal.reason === 'cancel' ? cancelled() : Object.assign(new Error('Die KI hat zu lange nicht geantwortet. Bitte noch einmal versuchen.'), { slow: true });
+    throw e;
+  } finally { clearTimeout(t); outer?.signal.removeEventListener('abort', stop); }
 }
 
-async function callGemini(text, images, maxTokens, retried) {
-  const key = state.settings.apiKey, model = await geminiModel(key);
-  const body = {
-    systemInstruction: { parts: [{ text: PERSONA }] },
-    contents: [{ role: 'user', parts: [...images.map(d => ({ inlineData: { mimeType: (d.match(/^data:(.*?);/) || [])[1] || 'image/jpeg', data: d.split(',')[1] } })), { text }] }],
-    generationConfig: { responseMimeType: 'application/json', maxOutputTokens: maxTokens },
-  };
-  let res;
-  try { res = await fetch(`${GEMINI}/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) }); }
-  catch (e) { throw new Error('Keine Verbindung zum Internet. Bitte WLAN oder mobile Daten prüfen und noch einmal versuchen.'); }
-  if (!res.ok) {
-    let msg = ''; try { msg = (await res.json())?.error?.message || ''; } catch (e) { /* kein JSON */ }
-    if (res.status === 404 && !retried) { state.settings.gemModel = ''; save(); return callGemini(text, images, maxTokens, true); }
-    if (res.status === 403 || /API key/i.test(msg)) throw new Error('Der KI-Schlüssel wurde nicht akzeptiert. Bitte in den Einstellungen prüfen.');
-    if (res.status === 429) throw new Error('Das kostenlose Kontingent ist für den Moment aufgebraucht. Bitte später oder morgen noch einmal versuchen.');
-    if (res.status >= 500) throw new Error('Der KI-Dienst ist gerade nicht erreichbar. Bitte später noch einmal versuchen.');
-    throw new Error('Die Anfrage wurde abgelehnt. ' + msg.slice(0, 200));
+// Schnelle Modelle zuerst. Die großen Flash-Modelle brauchen im kostenlosen Kontingent für ein Foto teils mehrere Minuten.
+async function geminiModels(key) {
+  const g = state.settings.gem;
+  if (g?.list?.length && Date.now() - g.at < 7 * 864e5) return g.list;
+  let list = [];
+  try {
+    const res = await limited(8000, async signal => { const r = await fetch(`${GEMINI}/models`, { headers: { authorization: 'Bearer ' + key }, signal }); return { ok: r.ok, status: r.status, text: await r.text() }; });
+    if (!res.ok && (res.status === 401 || /api key/i.test(res.text))) throw Object.assign(new Error(KEY_ERROR), { key: true });
+    const ids = res.ok ? (JSON.parse(res.text).data || []).map(m => m.id.replace('models/', '')) : [];
+    const best = re => ids.filter(n => re.test(n)).sort((a, b) => parseFloat(b.split('-')[1]) - parseFloat(a.split('-')[1]));
+    list = [...best(/^gemini-\d+(\.\d+)?-flash-lite$/).slice(0, 2), ...best(/^gemini-\d+(\.\d+)?-flash$/).slice(0, 1)];
+  } catch (e) { if (e.key || e.cancelled) throw e; }
+  if (!list.length) return ['gemini-flash-lite-latest', 'gemini-flash-latest'];
+  state.settings.gem = { at: Date.now(), list }; save();
+  return list;
+}
+
+// effort: 'low' für kurze Antworten, 'high' für ganze Lektionen. audio: Data-URL einer WAV-Aufnahme.
+async function callGemini(text, images, { effort = 'low', audio = '' } = {}) {
+  const key = state.settings.apiKey, models = await geminiModels(key), big = effort === 'high';
+  const user = [...images.map(url => ({ type: 'image_url', image_url: { url } })), ...(audio ? [{ type: 'input_audio', input_audio: { data: audio.split(',')[1], format: 'wav' } }] : []), { type: 'text', text }];
+  const t0 = Date.now();
+  let last = null, offline = 0;
+  // Nach den eigentlichen Versuchen kommt das schnellste Modell noch einmal an die Reihe.
+  // Kurze Antworten sind meist nach drei Sekunden da. Bleibt eine aus, lohnt sich ein neuer Versuch mehr als Warten.
+  const fast = models.filter(m => m.includes('lite')), tries = big || !fast.length ? [...models, models[0]] : [...fast, ...fast];
+  for (let i = 0; i < tries.length; i++) {
+    const model = tries[i];
+    if (last && Date.now() - t0 > (big ? 90000 : 24000)) break;   // niemand soll länger als etwa zwei Minuten warten
+    if (i) { onProgress(i); await limited(4000, () => wait(i === tries.length - 1 ? 2500 : 600)); }
+    const body = { model, max_tokens: big ? 24000 : 6000, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: PERSONA }, { role: 'user', content: user }] };
+    if (parseFloat(model.split('-')[1]) >= 3) body.reasoning_effort = effort;
+    let res;
+    try {
+      res = await limited(big ? 50000 : audio ? 14000 : 9000, async signal => {
+        const r = await fetch(`${GEMINI}/chat/completions`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify(body), signal });
+        return { ok: r.ok, status: r.status, text: await r.text() };
+      });
+    } catch (e) {
+      if (e.cancelled) throw e;
+      if (e.slow) { last = e; continue; }
+      last = new Error('Keine Verbindung zum Internet. Bitte WLAN oder mobile Daten prüfen und die App während des Lesens geöffnet lassen.');
+      if (++offline > 1) throw last;
+      continue;
+    }
+    let data = null; try { data = JSON.parse(res.text); } catch (e) { /* kein JSON */ }
+    if (Array.isArray(data)) data = data[0];
+    if (!res.ok) {
+      const msg = data?.error?.message || '';
+      if (res.status === 401 || /api key/i.test(msg)) throw new Error(KEY_ERROR);
+      if (res.status === 404) { state.settings.gem = null; save(); }
+      last = new Error(res.status === 429 ? 'Das kostenlose Kontingent ist für den Moment aufgebraucht. Bitte in einigen Minuten oder morgen noch einmal versuchen.'
+        : res.status >= 500 ? 'Der KI-Dienst ist gerade überlastet. Bitte in ein paar Minuten noch einmal versuchen.' : 'Die Anfrage wurde abgelehnt. ' + msg.slice(0, 200));
+      continue;
+    }
+    const out = data?.choices?.[0]?.message?.content || '';
+    try { parseJSON(out); return out; } catch (e) { last = e; }
   }
-  const data = await res.json(), cand = (data.candidates || [])[0];
-  const out = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-  if (!out.trim()) throw new Error('Die KI konnte diese Anfrage nicht bearbeiten. Bitte ein anderes Foto versuchen.');
-  if (cand.finishReason === 'MAX_TOKENS' && !out.trim().endsWith('}')) throw new Error('Die Antwort der KI war zu lang. Bitte weniger Fotos auf einmal senden.');
-  return out;
+  throw last;
 }
 
 async function callClaude({ system, content, effort = 'low', maxTokens = 16000 }) {
@@ -126,8 +171,9 @@ async function callClaude({ system, content, effort = 'low', maxTokens = 16000 }
   let res, lastErr;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      res = await fetch(proxyUrl || API_URL, { method: 'POST', headers, body: JSON.stringify(body) });
+      res = await limited(150000, signal => fetch(proxyUrl || API_URL, { method: 'POST', headers, body: JSON.stringify(body), signal }));
     } catch (e) {
+      if (e.cancelled || e.slow) throw e;
       lastErr = new Error('Keine Verbindung zum Internet. Bitte WLAN oder mobile Daten prüfen und noch einmal versuchen.');
       await wait(1500 * (attempt + 1)); continue;
     }
@@ -162,9 +208,9 @@ export function parseJSON(text) {
 const EXERCISE_SPEC = `Aufgabenformate (Feld "exercises", jede Aufgabe mit "level" von 1 bis 5):
 - {"type":"mc","question_de":"Frage auf Deutsch, das Italienische darin in « »","options":["...","...","..."],"answer_index":0,"explain_de":"kurze Erklärung","level":2}
 - {"type":"cloze","sentence_it":"Italienischer Satz mit genau einer Lücke ___","translation_de":"deutsche Übersetzung des ganzen Satzes","options":["richtig","falsch1","falsch2"],"answer":"richtig","explain_de":"warum diese Form","level":2}
-- {"type":"order","sentence_it":"Vollständiger italienischer Satz mit 3 bis 8 Wörtern","translation_de":"deutsche Übersetzung","level":3}
+- {"type":"order","sentence_it":"Vollständiger, richtiger italienischer Satz mit 3 bis 8 Wörtern","translation_de":"deutsche Übersetzung","level":3}
 - {"type":"translate","de":"kurzer deutscher Ausdruck oder Satz","it":"italienische Lösung","level":4}
-Regeln für Aufgaben: Genau eine Antwort ist eindeutig richtig. Falsche Antworten sind plausibel, aber klar falsch. Bei "mc" stehen 3 oder 4 Antworten, die Position der richtigen Antwort wechselt. Erklärungen sind kurz, freundlich und auf Deutsch.`;
+Regeln für Aufgaben: Genau eine Antwort ist eindeutig richtig. Falsche Antworten sind plausibel, aber klar falsch. Bei "mc" stehen 3 oder 4 Antworten, die Position der richtigen Antwort wechselt. Bei "order" steht der Satz in der natürlichen, richtigen Wortstellung mit großem Anfangsbuchstaben und Satzzeichen, denn die App mischt die Wörter selbst. Erklärungen sind kurz, freundlich und auf Deutsch.`;
 
 const PERSONA = `Du bist eine erfahrene, geduldige Italienischlehrerin für deutschsprachige Erwachsene über 60 auf dem Niveau A1. Du arbeitest für eine Lern-App, die den wöchentlichen Einzelunterricht ergänzt. Die Lernenden lernen langsam und brauchen Erfolgserlebnisse, klare Beispiele aus dem Alltag (Reise, Essen, Familie, Einkaufen, Arztbesuch, Freizeit) und viele Wiederholungen in immer neuen Zusammenhängen. Alles Italienische muss fehlerfrei, natürlich und idiomatisch sein. Erklärungen sind auf Deutsch, in einfachen Worten und ohne Fachjargon, den man nicht aus der Schule kennt.
 Antworte ausschließlich mit einem einzigen gültigen JSON-Objekt, ohne Einleitung, ohne Markdown und ohne Kommentare.`;
@@ -197,6 +243,7 @@ Gib genau dieses JSON zurück:
  "culture": {"title":"...","text_it":"3 bis 4 einfache Sätze zu italienischer Kultur, Küche, Alltag oder Literatur, passend zum Thema der Stunde","text_de":"Übersetzung"},
  "exercises": [ 14 bis 18 Aufgaben, gemischt aus allen vier Formaten und über die Stufen 1 bis 5 verteilt, mit Schwerpunkt auf dem aktuellen Niveau ]
 }
+Alle Felder, die auf "_it" enden, enthalten ausschließlich Italienisch, alle Felder auf "_de" ausschließlich Deutsch. Lies jeden italienischen Satz vor der Ausgabe noch einmal und verbessere Artikel, Endungen und Wortstellung.
 "conjugations" enthält nur Verben im Präsens, die in der Stunde vorkamen (höchstens 4). "vocab" enthält höchstens 30 Einträge. Wenn auf den Fotos nichts Italienisches erkennbar ist, gib {"error":"kurze deutsche Erklärung, was auf dem Foto fehlt"} zurück.
 
 ${EXERCISE_SPEC}`;
@@ -261,7 +308,7 @@ Erkläre in höchstens 3 kurzen, freundlichen deutschen Sätzen, warum die richt
 // Nur Gemini nimmt Tonaufnahmen an.
 export const canTranscribe = () => !sampleFn && !!state.settings.apiKey && !state.settings.proxyUrl && provider() === 'gemini';
 export async function transcribe(wav) {
-  const out = parseJSON(await callGemini(`Die Aufnahme stammt von einer Person, die Italienisch lernt. Schreibe wörtlich auf, was sie auf Italienisch sagt. Verbessere dabei nichts: Falsche Endungen, falsche Artikel und fehlende Wörter bleiben so stehen, wie sie gesprochen wurden. Deutsche Wörter schreibst du deutsch auf. Lasse Füllwörter wie „äh“ weg. Ist nichts zu verstehen, gib einen leeren Text zurück. Antworte als JSON: {"text":"..."}`, [wav], 2000));
+  const out = parseJSON(await ask(`Die Aufnahme stammt von einer Person, die Italienisch lernt. Schreibe wörtlich auf, was sie auf Italienisch sagt. Verbessere dabei nichts: Falsche Endungen, falsche Artikel und fehlende Wörter bleiben so stehen, wie sie gesprochen wurden. Deutsche Wörter schreibst du deutsch auf. Lasse Füllwörter wie „äh“ weg. Ist nichts zu verstehen, gib einen leeren Text zurück. Antworte als JSON: {"text":"..."}`, { quick: true, audio: wav }));
   return str(out.text, 400);
 }
 
@@ -276,6 +323,7 @@ Regeln:
 - ${meaning ? 'Jede richtige Übersetzung zählt, auch mit anderen Wörtern oder anderer Anrede. Fehlt ein wichtiger Teil der Bedeutung, ist der Satz nicht richtig.' : 'Ob die Aussage inhaltlich stimmt, spielt keine Rolle.'}
 - Fehlende Satzzeichen und Großschreibung sind kein Fehler.${spoken ? ' Gleich klingende Schreibweisen wie „e“ und „è“ oder „anno“ und „hanno“ sind ebenfalls kein Fehler, denn sie stammen von der Spracherkennung.' : ' Fehlende Akzente nennst du freundlich als Hinweis.'}
 - Steht ein deutsches Wort im Satz, weil der Person das italienische fehlte, ersetze es und erkläre das Wort.
+- Sprich die Person mit „Sie“ an. Bei einem richtigen Satz bleibt "notes" leer.
 - Höchstens drei Hinweise, die wichtigsten zuerst, jeder in einem kurzen, freundlichen deutschen Satz.
 
 Antworte genau mit diesem JSON:
@@ -296,6 +344,9 @@ export async function correctSentence(o) {
 // ---------- Prüfung und Aufbereitung der KI-Antworten ----------
 const str = (x, max = 400) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
 
+// Ein italienisches Feld mit deutschem Text ist ein Fehler des Modells und wird weggelassen.
+const isGerman = t => (t.toLowerCase().match(/(^|[^a-zäöüß])(der|die|das|und|ist|nicht|man|mit|auf|den|sehr|oft)(?![a-zäöüß])/g) || []).length >= Math.max(2, t.split(/\s+/).length / 9);
+
 function cleanExercises(list) {
   const out = [];
   for (const e of Array.isArray(list) ? list : []) {
@@ -314,7 +365,7 @@ function cleanExercises(list) {
         out.push({ id, level, type: 'cloze', sent, de: str(e.translation_de), opts, answer, explain: str(e.explain_de) });
     } else if (e.type === 'order') {
       const sent = str(e.sentence_it, 160), n = sent.split(/\s+/).length;
-      if (n >= 3 && n <= 9 && str(e.translation_de)) out.push({ id, level, type: 'order', sent, de: str(e.translation_de) });
+      if (n >= 3 && n <= 9 && /^[^a-zà-ÿ]*[A-ZÀ-Þ]/.test(sent) && str(e.translation_de)) out.push({ id, level, type: 'order', sent, de: str(e.translation_de) });
     } else if (e.type === 'translate') {
       if (str(e.de) && str(e.it)) out.push({ id, level, type: 'translate', de: str(e.de, 160), it: str(e.it, 160) });
     }
@@ -334,7 +385,7 @@ function cleanVocab(list) {
 }
 
 function cleanStory(s) {
-  if (!s || !str(s.text_it, 2000)) return null;
+  if (!s || !str(s.text_it, 2000) || isGerman(str(s.text_it, 2000))) return null;
   const questions = (Array.isArray(s.questions) ? s.questions : []).map(q => {
     const opts = (q?.options || []).map(o => str(o, 120)).filter(Boolean), ans = Number(q?.answer_index);
     return str(q?.question_de) && opts.length >= 2 && Number.isInteger(ans) && ans >= 0 && ans < opts.length

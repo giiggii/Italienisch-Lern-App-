@@ -1,7 +1,7 @@
 import { STARTER, PERSONS, PRAISE, COMFORT, LEVELS, BADGES } from './data.js';
 import { state, save, replaceState, profile, newProfile, allUnits, unitById, dayKey, wordId, grade, stats, touchDay, liveStreak } from './store.js';
 import { buildSession, storyExercises, collectWords, checkTyped, similar, shuffle, pick } from './exercises.js';
-import { aiReady, aiMode, canSendPhotos, initAI, provider, testAI, analysePhotos, moreExercises, explainMistake, toUnit, mergeMore, unitFromText, photoPrompt, morePrompt, copyText, parseJSON } from './ai.js';
+import { cancelAI, setProgress, aiReady, aiMode, canSendPhotos, initAI, provider, testAI, analysePhotos, moreExercises, explainMistake, toUnit, mergeMore, unitFromText, photoPrompt, morePrompt, copyText, parseJSON } from './ai.js';
 
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
@@ -101,12 +101,16 @@ function busy(messages) {
   unbusy();
   const el = document.createElement('div');
   el.id = 'busy';
-  el.innerHTML = `<div class="busy-box"><div class="spinner"></div><p id="busy-msg">${esc(messages[0])}</p><p class="muted">Das kann bis zu einer Minute dauern. Bitte die App geöffnet lassen.</p></div>`;
+  el.innerHTML = `<div class="busy-box"><div class="spinner"></div><p id="busy-msg">${esc(messages[0])}</p><p class="muted" id="busy-note">Das dauert meistens unter einer halben Minute. Bitte die App geöffnet lassen.</p><button class="btn ghost" data-act="cancelBusy">Abbrechen</button></div>`;
   document.body.appendChild(el);
+  setProgress(() => { const n = document.getElementById('busy-note'); if (n) n.textContent = 'Der Dienst ist gerade langsam. Ich versuche es auf einem anderen Weg.'; });
+  // Der Bildschirm soll nicht ausgehen, denn sonst bricht das iPhone die Anfrage ab.
+  navigator.wakeLock?.request('screen').then(l => { if (document.getElementById('busy') === el) wake = l; else l.release(); }).catch(() => {});
   let i = 0;
   busyTimer = setInterval(() => { i = (i + 1) % messages.length; const m = document.getElementById('busy-msg'); if (m) m.textContent = messages[i]; }, 3500);
 }
-function unbusy() { clearInterval(busyTimer); document.getElementById('busy')?.remove(); }
+let wake = null;
+function unbusy() { clearInterval(busyTimer); setProgress(null); wake?.release?.().catch(() => {}); wake = null; document.getElementById('busy')?.remove(); }
 
 // Eigene Rückfrage, weil confirm() nicht in jeder Umgebung angezeigt wird.
 function confirmBox(msg, yes = 'Ja') {
@@ -121,10 +125,10 @@ function confirmBox(msg, yes = 'Ja') {
 const weakOf = (u, p) => u.vocab.filter(v => { const s = p.items[wordId(v.it)]; return s && s.ko > s.ok; }).map(v => v.it).slice(0, 10);
 const aiStatus = () => ({ claude: '✓ Verbunden mit dem Claude-Konto. Es entstehen keine zusätzlichen Kosten.', key: '✓ KI-Zugang ist eingerichtet (' + (provider() === 'gemini' ? 'Google Gemini' : 'Claude') + ').', none: 'Noch kein KI-Zugang eingerichtet. Ohne ihn können keine Fotos ausgewertet werden.' }[aiMode()]);
 const pasteBlock = (kind, id, title) => `<section class="card accent"><h2>${title}</h2>
-  <ol class="steps"><li>Tippen Sie auf „Anleitung kopieren“.</li><li>Öffnen Sie die Claude-App${kind === 'photo' ? ', fügen Sie dort Ihre Fotos hinzu,' : ''} fügen Sie die Anleitung ein und senden Sie die Nachricht ab.</li><li>Kopieren Sie die Antwort von Claude vollständig und fügen Sie sie unten ein.</li></ol>
+  <ol class="steps"><li>Tippen Sie auf „Anleitung kopieren“.</li><li>Öffnen Sie ChatGPT oder eine andere KI-App${kind === 'photo' ? ', fügen Sie dort Ihre Fotos hinzu,' : ','} fügen Sie die Anleitung ein und senden Sie die Nachricht ab.</li><li>Kopieren Sie die Antwort vollständig und fügen Sie sie unten ein.</li></ol>
   <button class="btn primary" data-act="copyPrompt" data-kind="${kind}" data-id="${id || ''}">📋 Anleitung kopieren</button>
   <details id="promptdetails"><summary>Anleitung anzeigen</summary><textarea id="promptbox" readonly rows="6"></textarea></details>
-  <label for="pasted">Antwort von Claude</label>
+  <label for="pasted">Antwort der KI-App</label>
   <textarea id="pasted" rows="5" placeholder="Antwort hier einfügen" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
   <button class="btn primary" data-act="pasteAnswer" data-kind="${kind}" data-id="${id || ''}">${kind === 'photo' ? 'Lektion erstellen' : 'Aufgaben hinzufügen'}</button></section>`;
 
@@ -241,7 +245,7 @@ const views = {
         <textarea id="pasted" rows="4" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
         <button class="btn ghost" data-act="pasteAnswer" data-kind="photo">Übernehmen</button>
       </details>
-      <details class="card"><summary>Ohne KI-Zugang: Umweg über eine KI-App</summary>${pasteBlock('photo', '', 'Anleitung kopieren und Antwort einfügen').replace('id="pasted"', 'id="pasted2"').replace('for="pasted"', 'for="pasted2"').replace('data-act="pasteAnswer"', 'data-act="pasteAnswer" data-box="pasted2"')}</details>
+      <details class="card"><summary>Ohne KI-Zugang: Umweg über ChatGPT</summary>${pasteBlock('photo', '', 'Anleitung kopieren und Antwort einfügen').replace('id="pasted"', 'id="pasted2"').replace('for="pasted"', 'for="pasted2"').replace('data-act="pasteAnswer"', 'data-act="pasteAnswer" data-box="pasted2"')}</details>
       <details class="card"><summary>Wörter lieber selbst eintippen</summary>
         <label for="mtitle">Titel</label><input id="mtitle" type="text" maxlength="60" placeholder="z. B. Stunde vom Dienstag">
         <label for="mtext">Pro Zeile ein Wort: italienisch = deutsch</label>
@@ -253,7 +257,7 @@ const views = {
 
   pasteMore() {
     const u = unitById(view.id);
-    return `<main class="page"><button class="back" data-act="openUnit" data-id="${u.id}">‹ Zurück</button><h1>Neue Aufgaben</h1><p>Zu „${esc(u.title)}“ entstehen neue, weiterführende Aufgaben, passend zu Ihrem Niveau.</p>${pasteBlock('more', u.id, 'Über die Claude-App')}</main>${tabbar('units')}`;
+    return `<main class="page"><button class="back" data-act="openUnit" data-id="${u.id}">‹ Zurück</button><h1>Neue Aufgaben</h1><p>Zu „${esc(u.title)}“ entstehen neue, weiterführende Aufgaben, passend zu Ihrem Niveau.</p>${pasteBlock('more', u.id, 'Über ChatGPT oder eine andere KI-App')}</main>${tabbar('units')}`;
   },
 
   games(p) {
@@ -570,8 +574,8 @@ async function addPhotos(files) {
   render();
 }
 
-async function analyse() {
-  const note = document.getElementById('note')?.value || '';
+async function analyse(again) {
+  const note = typeof again === 'string' ? again : document.getElementById('note')?.value || '';
   busy(['Ich schaue mir die Fotos an …', 'Ich lese die Handschrift …', 'Ich sammle die neuen Wörter …', 'Ich denke mir passende Übungen aus …', 'Ich schreibe eine kleine Geschichte …', 'Gleich fertig …']);
   try {
     const unit = toUnit(await analysePhotos(photos, note, profile().level));
@@ -580,8 +584,11 @@ async function analyse() {
     awardBadges(profile()); save();
     go('unit', { id: unit.id });
     toast('Die neue Lektion ist fertig. Buono studio!');
-  } catch (e) { toast(e.message || 'Das hat leider nicht geklappt.', 6000); }
-  finally { unbusy(); }
+  } catch (e) {
+    unbusy();
+    if (e.cancelled) return;
+    if (await confirmBox((e.message || 'Das hat leider nicht geklappt.') + ' Ihre Fotos sind noch da.', 'Noch einmal versuchen')) return await analyse(note);
+  } finally { unbusy(); }
 }
 
 async function more(id) {
@@ -592,7 +599,7 @@ async function more(id) {
     const r = mergeMore(u, await moreExercises(u, p.level, weakOf(u, p)));
     save(); render();
     toast(`Neu: ${r.exercises} Aufgaben${r.words ? ', ' + r.words + ' Wörter' : ''}${r.story ? ' und eine Geschichte' : ''}.`, 5000);
-  } catch (e) { toast(e.message || 'Das hat leider nicht geklappt.', 6000); }
+  } catch (e) { if (!e.cancelled) toast(e.message || 'Das hat leider nicht geklappt.', 6000); }
   finally { unbusy(); }
 }
 
@@ -624,6 +631,7 @@ function flip(i) {
 
 // ---------- Aktionen ----------
 const actions = {
+  cancelBusy: () => cancelAI(),
   go: el => go(el.dataset.to),
   say: el => speak(el.dataset.text),
   saySlow: el => speak(el.dataset.text, true),
@@ -689,7 +697,7 @@ const actions = {
     const p = profile(), u = el.dataset.id && unitById(el.dataset.id);
     const text = copyText(el.dataset.kind === 'more' ? morePrompt(u, p.level, weakOf(u, p)) : photoPrompt('', p.level));
     const box = document.getElementById('promptbox'); box.value = text;
-    try { await navigator.clipboard.writeText(text); toast('Anleitung kopiert. Jetzt in der Claude-App einfügen.', 5000); }
+    try { await navigator.clipboard.writeText(text); toast('Anleitung kopiert. Jetzt in ChatGPT oder einer anderen KI-App einfügen.', 5000); }
     catch (e) { document.getElementById('promptdetails').open = true; box.focus(); box.select(); toast('Bitte den markierten Text von Hand kopieren.', 5000); }
   },
   pasteAnswer: el => {
@@ -782,7 +790,7 @@ document.addEventListener('input', e => {
     const g = document.querySelector('.gap'); if (g) g.textContent = S.text || ' ';
   }
   if (k === 'apiKey' || k === 'proxyUrl') {
-    state.settings[k] = e.target.value.trim(); state.settings.gemModel = ''; save();
+    state.settings[k] = e.target.value.trim(); state.settings.gem = null; save();
     const s = document.querySelector('.status'); if (s) { s.className = 'status ' + (aiReady() ? 'ok' : ''); s.textContent = aiStatus(); }
   }
 });
@@ -824,7 +832,7 @@ function render() {
 if (!window.claude && 'serviceWorker' in navigator && location.protocol === 'https:' && !document.currentScript) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Einrichtungslink: übernimmt den KI-Schlüssel aus der Adresse, damit auf dem Handy nichts getippt werden muss.
 const setup = location.hash.match(/^#k=(.+)$/);
-if (setup) { try { state.settings.apiKey = decodeURIComponent(setup[1]); state.settings.gemModel = ''; save(); setTimeout(() => toast('✓ Der KI-Zugang ist eingerichtet.', 5000), 400); } catch (e) { /* ungültiger Link */ } }
+if (setup) { try { state.settings.apiKey = decodeURIComponent(setup[1]); state.settings.gem = null; save(); setTimeout(() => toast('✓ Der KI-Zugang ist eingerichtet.', 5000), 400); } catch (e) { /* ungültiger Link */ } }
 initDesktop();
 initAI(() => { if (!S && view.name !== 'memory') render(); });
 navigator.storage?.persist?.().catch?.(() => {});

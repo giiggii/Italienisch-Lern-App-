@@ -64,6 +64,8 @@ Die Quelldateien liegen in `css/` und `js/`. `python3 build.py` fügt sie zu `pa
 
 ## Bekannte Grenzen
 
+- Das kostenlose Gemini-Kontingent ist zeitweise überlastet. Die App nimmt deshalb zuerst die schnellen Flash-Lite-Modelle, begrenzt jeden Versuch zeitlich und weicht auf ein anderes Modell aus. Ein Foto dauert meistens unter einer halben Minute.
+- Ein kostenloses ChatGPT-Konto enthält keinen API-Zugang. Nutzbar ist es über „Ohne KI-Zugang: Umweg über ChatGPT“ mit Kopieren und Einfügen.
 - In Apps auf dem Home-Bildschirm des iPhones stellt WebKit die Spracherkennung des Browsers nicht bereit (WebKit-Fehler 225298). Die App nimmt dort auf und lässt Gemini mitschreiben. Ohne Schlüssel bleibt das Diktat der iPhone-Tastatur, dafür muss die italienische Tastatur hinzugefügt sein.
 - Eine Spracherkennung glättet manchmal Fehler oder versteht etwas falsch. Der erkannte Text lässt sich deshalb vor der Prüfung ändern.
 - Die Prüfung ohne KI findet nur eindeutige Fehler wie falsche Artikel, Verbformen, verschmolzene Präpositionen und Akzente.

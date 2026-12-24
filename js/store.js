@@ -8,7 +8,7 @@ const BUILTIN = [...STARTER, ...THEMES];
 
 const defaults = () => ({
   v: 1, profiles: [], current: null, units: [],
-  settings: { apiKey: '', model: 'claude-opus-5-5', proxyUrl: '', gemModel: '' },
+  settings: { apiKey: '', model: 'claude-opus-5-5', proxyUrl: '', gem: null },
 });
 
 export const newProfile = (name, avatar) => ({
