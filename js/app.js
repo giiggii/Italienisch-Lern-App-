@@ -13,6 +13,41 @@ let M = null;        // Memory-Spiel
 let photos = [];     // ausgewählte Fotos (verkleinert, nur im Arbeitsspeicher)
 let lastSummary = null;
 
+// ---------- Installation als App (Home-Bildschirm, Dock, Startmenü) ----------
+const APP_ICON = ''; // build.py setzt hier das Symbol für die Einzeldatei ein
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const isMacSafari = !isIOS && /Macintosh/.test(navigator.userAgent) && /Safari\//.test(navigator.userAgent) && !/Chrome|Chromium|Edg|Firefox/.test(navigator.userAgent);
+const isInstalled = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+let installEvent = null;      // Installationsangebot von Chrome und Edge
+let desktop = null, desktopState = '';   // Installation über die Claude-Desktop-App
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (view.name === 'settings') render(); });
+addEventListener('appinstalled', () => { installEvent = null; if (view.name === 'settings') render(); });
+async function initDesktop() {
+  try {
+    desktop = await window.claude?.use?.('desktop');
+    if (!desktop) return;
+    if (desktop.fs || desktop.app) { desktopState = 'running'; if (APP_ICON) desktop.app?.dock?.setIcon(APP_ICON).catch(() => {}); }
+    else desktopState = await desktop.install.state();
+    if (view.name === 'settings') render();
+  } catch (e) { /* keine Desktop-Installation in dieser Ansicht */ }
+}
+const IOS_STEPS = `<ol class="steps"><li>In Safari auf das Teilen-Symbol tippen. Ist es nicht zu sehen, zuerst das Seitenmenü neben der Adresse öffnen.</li><li>„Zum Home-Bildschirm“ wählen und „Als Web-App öffnen“ eingeschaltet lassen.</li><li>„Hinzufügen“ antippen und die App ab jetzt immer über das neue Symbol öffnen.</li></ol>`;
+function installCard() {
+  let body;
+  if (window.claude) {
+    if (desktopState === 'available') body = '<p>Parliamo! lässt sich auf diesem Computer als eigenes Programm installieren.</p><button class="btn primary" data-act="installDesktop">Als App installieren</button>';
+    else if (desktopState === 'installed') body = '<p>Parliamo! ist auf diesem Computer bereits installiert.</p>';
+    else if (desktopState === 'running') return '';
+    else body = '<p>In der Claude-Desktop-App lässt sich diese Seite über das Menü der Seite mit „Als App installieren“ als eigenes Programm einrichten.</p>';
+  } else if (isInstalled()) return '';
+  else if (location.protocol === 'file:') return '';
+  else if (isIOS) body = `<p>So bekommt Parliamo! ein eigenes Symbol und öffnet sich im Vollbild. Der Lernstand gehört zu diesem Symbol.</p>${IOS_STEPS}`;
+  else if (installEvent) body = '<p>Parliamo! lässt sich auf diesem Gerät als eigenes Programm installieren.</p><button class="btn primary" data-act="installWeb">Als App installieren</button>';
+  else if (isMacSafari) body = '<p>In Safari im Menü „Ablage“ den Eintrag „Zum Dock hinzufügen“ wählen. Danach öffnet sich Parliamo! in einem eigenen Fenster.</p>';
+  else body = '<p>In Chrome oder Edge erscheint rechts in der Adresszeile ein Symbol zum Installieren. Fehlt es, steht der Befehl im Menü des Browsers. Danach öffnet sich Parliamo! in einem eigenen Fenster.</p>';
+  return `<section class="card"><h2>Als App installieren</h2>${body}</section>`;
+}
+
 function go(name, params = {}) { view = { name, ...params }; render(); window.scrollTo(0, 0); }
 
 // ---------- Sprache: Vorlesen und Zuhören ----------
@@ -119,6 +154,7 @@ const views = {
     return `<main class="page center">
       <div class="logo">🇮🇹</div><h1>Parliamo!</h1>
       <p class="lead">${state.profiles.length ? 'Wer lernt heute?' : 'Willkommen! Wer möchte Italienisch lernen?'}</p>
+      ${isIOS && !window.claude && !isInstalled() && location.protocol !== 'file:' && !state.profiles.length ? `<section class="card accent left"><h2>📲 Zuerst als App ablegen</h2>${IOS_STEPS}<p class="muted">Bitte erst danach den Namen eintragen, denn der Lernstand wird in der App auf dem Home-Bildschirm gespeichert.</p></section>` : ''}
       <div class="stack">${state.profiles.map(p => `<button class="btn big ghost" data-act="pickProfile" data-id="${p.id}"><span class="av">${p.avatar}</span> ${esc(p.name)}</button>`).join('')}</div>
       <div class="card">
         <h2>Neue Person anlegen</h2>
@@ -308,7 +344,7 @@ const views = {
         <select id="model" data-in="model">${[['claude-opus-5-5', 'Claude Opus 5.5 (beste Qualität)'], ['claude-sonnet-5-5', 'Claude Sonnet 5.5 (günstiger)'], ['claude-haiku-5-5', 'Claude Haiku 5.5 (am günstigsten)']].map(([v, l]) => `<option value="${v}" ${st.model === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <label for="proxy">Proxy-Adresse (ersetzt den Schlüssel)</label><input id="proxy" type="url" autocapitalize="off" placeholder="https://…" value="${esc(st.proxyUrl)}" data-in="proxyUrl"></details>`}
       </section>
-      <section class="card"><h2>Als App auf dem iPhone</h2><p>In Safari unten auf das Teilen-Symbol tippen und „Zum Home-Bildschirm“ wählen. Danach öffnet sich Parliamo! wie eine normale App. Bitte immer über dieses Symbol öffnen, denn dort ist der Lernstand gespeichert.</p></section>
+      ${installCard()}
       <section class="card"><h2>Daten</h2>
         <p class="muted">Alle Lernstände liegen nur auf diesem Gerät. Eine Sicherung schützt vor Verlust und erlaubt den Umzug auf ein anderes Gerät.</p>
         <button class="btn ghost" data-act="export">Sicherung speichern</button>
@@ -630,6 +666,11 @@ const actions = {
       toast('Sicherung gespeichert.');
     } catch (e) { toast('Die Sicherung wurde nicht gespeichert.'); }
   },
+  installWeb: async () => { const e = installEvent; installEvent = null; try { await e?.prompt(); await e?.userChoice; } catch (err) { /* abgelehnt */ } render(); },
+  installDesktop: async () => {
+    try { const r = await desktop.install.request(); if (r === 'installed') desktopState = r; else if (r !== 'cancelled') toast('Die Installation hat nicht geklappt. Bitte die Claude-Desktop-App aktualisieren.', 5000); render(); }
+    catch (e) { toast('Die Installation hat nicht geklappt.'); }
+  },
   testKey: async el => {
     if (!aiReady()) { toast('Bitte zuerst einen Schlüssel eintragen.'); return; }
     el.disabled = true; el.textContent = 'Einen Moment …';
@@ -700,18 +741,21 @@ const actions = {
   spoke: () => settle(true, { note: 'Lautes Sprechen ist die beste Übung.' }),
   mic: () => {
     if (!SR || S.listening) return;
-    const ex = S.list[S.i];
+    const cur = S, ex = S.list[S.i];
+    // Verspätete Ergebnisse zählen nur, solange dieselbe Aufgabe noch offen ist.
+    const active = () => S === cur && S.list[S.i] === ex && S.phase === 'ask';
     try {
       window.speechSynthesis?.cancel?.();
       rec = new SR(); rec.lang = 'it-IT'; rec.interimResults = false; rec.maxAlternatives = 3;
       rec.onresult = e => {
+        if (!active()) return;
         const alts = Array.from(e.results[0]).map(a => a.transcript);
         const best = alts.map(t => [similar(t, ex.it), t]).sort((a, b) => b[0] - a[0])[0];
         S.heard = best[1]; S.listening = false;
         if (best[0] >= 0.72) settle(true, { note: `Sehr gut ausgesprochen! Verstanden: „${best[1]}“` }); else { render(); toast('Noch nicht ganz. Hören Sie noch einmal zu und versuchen Sie es erneut.'); }
       };
-      rec.onerror = () => { S.listening = false; render(); toast('Das Mikrofon konnte nicht verwendet werden. Sprechen Sie einfach laut nach und tippen Sie auf den Knopf unten.', 5000); };
-      rec.onend = () => { if (S && S.listening) { S.listening = false; render(); } };
+      rec.onerror = () => { if (!active()) return; S.listening = false; render(); toast('Das Mikrofon konnte nicht verwendet werden. Sprechen Sie einfach laut nach und tippen Sie auf den Knopf unten.', 5000); };
+      rec.onend = () => { if (active() && S.listening) { S.listening = false; render(); } };
       S.listening = true; rec.start(); render();
     } catch (e) { S.listening = false; toast('Das Mikrofon steht hier nicht zur Verfügung.'); }
   },
@@ -757,9 +801,13 @@ document.addEventListener('change', async e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || view.name !== 'session' || !S) return;
+  if (view.name !== 'session' || !S || document.getElementById('confirm') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const typing = e.target.matches?.('input, textarea');
+  // Am Computer: Zifferntasten wählen eine Antwort, die Eingabetaste bestätigt.
+  if (!typing && S.phase === 'ask' && /^[1-9]$/.test(e.key)) { document.querySelectorAll('.opts .opt')[e.key - 1]?.click(); return; }
+  if (e.key !== 'Enter' || e.repeat || e.target.closest?.('.sfoot button, .feedback button')) return;
   if (S.phase === 'fb') next();
-  else { const b = document.querySelector('[data-act="check"]'); if (b && !b.disabled) check(); }
+  else { const b = document.querySelector('.sfoot .btn.primary'); if (b && !b.disabled) b.click(); }
 });
 
 function render() {
@@ -777,6 +825,7 @@ if (!window.claude && 'serviceWorker' in navigator && location.protocol === 'htt
 // Einrichtungslink: übernimmt den KI-Schlüssel aus der Adresse, damit auf dem Handy nichts getippt werden muss.
 const setup = location.hash.match(/^#k=(.+)$/);
 if (setup) { try { state.settings.apiKey = decodeURIComponent(setup[1]); state.settings.gemModel = ''; save(); setTimeout(() => toast('✓ Der KI-Zugang ist eingerichtet.', 5000), 400); } catch (e) { /* ungültiger Link */ } }
+initDesktop();
 initAI(() => { if (!S && view.name !== 'memory') render(); });
 navigator.storage?.persist?.().catch?.(() => {});
 render();

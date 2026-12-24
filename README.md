@@ -27,12 +27,19 @@ Die App wird über GitHub Pages ausgeliefert: <https://giiggii.github.io/Italien
 **Auf jedem iPhone der Eltern**
 
 1. Den Einrichtungslink in **Safari** öffnen. Der KI-Zugang wird dabei automatisch gespeichert.
-2. Auf das Teilen-Symbol tippen und **Zum Home-Bildschirm** wählen.
+2. Auf das Teilen-Symbol tippen (je nach Einstellung zuerst das Seitenmenü öffnen), **Zum Home-Bildschirm** wählen und **Als Web-App öffnen** eingeschaltet lassen.
 3. Die App künftig immer über das neue Symbol öffnen und beim ersten Start den Vornamen eintragen. Falls dort der KI-Zugang fehlt, den Schlüssel einmal unter **Mehr** einfügen.
 
 Danach ist keine Anmeldung nötig. Der Lernstand wird automatisch auf dem Gerät gespeichert. Fotos werden in der App über **Foto aufnehmen** (Kamera) oder **Aus meinen Fotos wählen** (Mediathek) hinzugefügt. Eine fertige Lektion lässt sich über **Lektion an ein anderes Handy senden** weitergeben.
 
 Der Schlüssel steht nicht im öffentlichen Programmcode. Er liegt nur auf den Geräten und im versendeten Einrichtungslink.
+
+## Als App auf dem Computer
+
+- **Chrome oder Edge:** Die Seite öffnen und das Installationssymbol in der Adresszeile oder **Mehr → Als App installieren** wählen.
+- **Safari auf dem Mac:** **Ablage → Zum Dock hinzufügen**.
+
+Der Lernstand liegt auf jedem Gerät getrennt. Unter **Mehr → Daten** lässt er sich als Datei übertragen. Auf großen Bildschirmen steht die Navigation links, Zifferntasten wählen eine Antwort und die Eingabetaste bestätigt.
 
 ## Entwicklung
 
@@ -41,11 +48,11 @@ Die Quelldateien liegen in `css/` und `js/`. `python3 build.py` fügt sie zu `pa
 ## Datenschutz
 
 - Lernstände, Profile und Lektionen liegen ausschließlich im lokalen Speicher des Browsers auf dem Gerät.
-- Fotos werden auf dem Gerät verkleinert, zur Auswertung an Claude gesendet und in der App nicht gespeichert.
+- Fotos werden auf dem Gerät verkleinert, zur Auswertung an den eingerichteten KI-Dienst (Google Gemini oder Claude) gesendet und in der App nicht gespeichert.
 - Unter **Mehr → Daten** lässt sich eine Sicherung speichern und auf einem anderen Gerät einspielen.
 
 ## Bekannte Grenzen
 
 - Die Spracherkennung für Ausspracheübungen hängt vom Browser ab. In der Ansicht auf claude.ai ist das Mikrofon gesperrt, dort bestätigt man das Nachsprechen selbst.
 - Die Vorlesestimme stammt vom Gerät. Auf dem iPhone lässt sich unter **Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Italienisch** eine hochwertigere Stimme laden.
-- iOS kann den lokalen Speicher von Web-Apps löschen, wenn die App mehrere Wochen nicht geöffnet wird. Eine gelegentliche Sicherung schützt davor.
+- Safari löscht lokal gespeicherte Daten einer Website nach sieben Tagen Safari-Nutzung ohne Besuch. Apps auf dem Home-Bildschirm sind davon ausgenommen und haben einen eigenen, von Safari getrennten Speicher (<https://webkit.org/tracking-prevention/>). Die App sollte deshalb immer über das Symbol geöffnet werden. Wird das Symbol gelöscht, geht der Lernstand verloren, sofern keine Sicherung besteht.

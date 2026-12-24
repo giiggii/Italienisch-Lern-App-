@@ -49,7 +49,7 @@ input[type=text], input[type=password], input[type=url], select, textarea { widt
 textarea { min-height: 8rem; }
 
 .top { display: flex; align-items: center; gap: .8rem; margin-bottom: .6rem; }
-.top h1 { margin: 0; } .hello { margin: 0; color: var(--muted); } .top > div { flex: 1; }
+.top h1 { margin: 0; } .hello { margin: 0; color: var(--muted); } .top > div { flex: 1; } .top > .streak { flex: none; }
 .who { background: var(--card); border: 2px solid var(--line); border-radius: 50%; width: 3.4rem; height: 3.4rem; font-size: 1.7rem; }
 .av { font-size: 1.6rem; }
 .streak { background: var(--amber-bg); border-radius: 999px; padding: .5rem .9rem; font-weight: 800; font-size: 1.1rem; }
@@ -173,3 +173,15 @@ textarea { min-height: 8rem; }
 
 .steps { padding-left: 1.3rem; margin: .4rem 0 .8rem; } .steps li { margin: .35rem 0; }
 #promptbox { font-size: .8rem; min-height: 6rem; }
+
+/* Großer Bildschirm (Computer, iPad im Querformat): Navigation links, Inhalt breiter */
+@media (min-width: 900px) {
+  .tabbar { top: 0; right: auto; width: 13rem; flex-direction: column; gap: .3rem; padding: 1.5rem .8rem; border-top: 0; border-right: 1px solid var(--line); }
+  .tabbar button { flex: none; flex-direction: row; gap: .8rem; padding: .6rem .9rem; font-size: 1.05rem; border-radius: 14px; min-height: 3.2rem; }
+  .tabbar button:hover { background: var(--accent-bg); } .tabbar .on { background: var(--sel); }
+  .page:has(+ .tabbar) { max-width: none; margin: 0 0 0 13rem; padding-block: 2rem 3rem; padding-inline: max(2rem, calc((100vw - 13rem - 48rem) / 2)); }
+  .page.session { max-width: 42rem; padding-top: 2rem; }
+  .words, .badges { grid-template-columns: 1fr 1fr; } .games { grid-template-columns: repeat(3, 1fr); } .badges { grid-template-columns: repeat(4, 1fr); }
+  .memory { grid-template-columns: repeat(4, 1fr); } .tiles { grid-template-columns: repeat(3, 1fr); }
+  .opt:not(:disabled):hover, .unit:hover, .game:hover { border-color: var(--primary); }
+}
