@@ -52,7 +52,7 @@ function installCard() {
 function go(name, params = {}) { view = { name, ...params }; render(); window.scrollTo(0, 0); }
 
 // ---------- Sprache: Vorlesen und Zuhören ----------
-initTTS({ silent: () => toast('Das Gerät hat keinen Ton ausgegeben. Bitte Lautstärke und Stummschalter prüfen.', 7000), load: on => { if (on) toast('Die Stimme für eigene Texte wird vorbereitet. Beim ersten Mal werden rund 25 MB geladen.', 7000); } });
+initTTS({ silent: () => toast('Das Gerät hat keinen Ton ausgegeben. Bitte Lautstärke und Stummschalter prüfen.', 7000), load: on => { if (on) toast('Die Stimme für eigene Texte wird vorbereitet. Beim ersten Mal werden rund 20 MB geladen.', 7000); } });
 
 const speak = (text, slow) => say(text, { rate: slow ? 0.55 : profile()?.prefs.rate || 0.85 });
 

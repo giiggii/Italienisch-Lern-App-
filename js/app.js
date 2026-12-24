@@ -96,7 +96,7 @@ function installCard() {
 function go(name, params = {}) { if (name !== 'session') stopVoice(true); view = { name, ...params }; render(); window.scrollTo(0, 0); }
 
 // ---------- Sprache: Vorlesen und Zuhören ----------
-initTTS({ silent: () => toast('Das Gerät hat keinen Ton ausgegeben. Unter „Mehr“ hilft der Hörtest weiter.', 7000), load: on => { document.getElementById('voiceload')?.remove(); if (on) { const el = document.createElement('div'); el.id = 'voiceload'; el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = 'Die Stimme für eigene Texte wird vorbereitet. Beim ersten Mal werden rund 25 MB geladen.'; document.body.appendChild(el); setTimeout(() => el.remove(), 9000); } } });
+initTTS({ silent: () => toast('Das Gerät hat keinen Ton ausgegeben. Unter „Mehr“ hilft der Hörtest weiter.', 7000), load: on => { document.getElementById('voiceload')?.remove(); if (on) { const el = document.createElement('div'); el.id = 'voiceload'; el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = 'Die Stimme für eigene Texte wird vorbereitet. Beim ersten Mal werden rund 20 MB geladen.'; document.body.appendChild(el); setTimeout(() => el.remove(), 9000); } } });
 
 const speak = (text, slow) => say(text, { rate: slow ? 0.55 : profile()?.prefs.rate || 0.85 });
 
