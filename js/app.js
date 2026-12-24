@@ -2,7 +2,7 @@ import { PERSONS, PRAISE, COMFORT, LEVELS, BADGES } from './data.js';
 import { TOPICS } from './content.js';
 import { state, save, replaceState, profile, newProfile, allUnits, themes, unitById, dayKey, wordId, grade, stats, touchDay, liveStreak } from './store.js';
 import { buildTraining, anyTask, recommend, nextUnit, topicStat, topicById, nextTopic, unitPct, hardCount, placeExercise, placeStep, PLACE_LEN, allStories, buildSession, storyExercises, collectWords, checkTyped, similar, shuffle, pick, coverStat, buildCover, markCover } from './exercises.js';
-import { say, hush, initTTS, ttsInfo, speechPaths, choosePath, canSpeakKi } from './tts.js';
+import { say, hush, prepare, initTTS, ttsInfo, speechPaths, choosePath, canSpeakKi } from './tts.js';
 import { compare, localCheck, pieces } from './sentence.js';
 import { voiceMode, startVoice, stopVoice, initVoice } from './voice.js';
 import { cancelAI, setProgress, aiReady, aiMode, canSendPhotos, initAI, provider, testAI, analysePhotos, moreExercises, explainMistake, correctSentence, wishUnit, toUnit, mergeMore, unitFromText, photoPrompt, morePrompt, copyText, parseJSON } from './ai.js';
@@ -96,7 +96,7 @@ function installCard() {
 function go(name, params = {}) { if (name !== 'session') stopVoice(true); view = { name, ...params }; render(); window.scrollTo(0, 0); }
 
 // ---------- Sprache: Vorlesen und Zuhören ----------
-initTTS({ silent: () => toast('Das Gerät hat keinen Ton ausgegeben. Unter „Mehr“ hilft der Hörtest weiter.', 7000) });
+initTTS({ silent: () => toast('Das Gerät hat keinen Ton ausgegeben. Unter „Mehr“ hilft der Hörtest weiter.', 7000), load: on => { document.getElementById('voiceload')?.remove(); if (on) { const el = document.createElement('div'); el.id = 'voiceload'; el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = 'Die Stimme für eigene Texte wird vorbereitet. Beim ersten Mal werden rund 25 MB geladen.'; document.body.appendChild(el); setTimeout(() => el.remove(), 9000); } } });
 
 const speak = (text, slow) => say(text, { rate: slow ? 0.55 : profile()?.prefs.rate || 0.85 });
 
@@ -502,7 +502,7 @@ const views = {
   // Findet heraus, auf welchem Weg dieses Gerät hörbar spricht.
   sound() {
     const paths = speechPaths(), i = view.step || 0, end = i >= paths.length;
-    const names = { std: 'Stimme des Geräts', alt: 'Stimme des Geräts, einfache Wiedergabe', ki: 'Stimme von Google Gemini' };
+    const names = { datei: 'Tondatei', web: 'Tondatei, anderer Abspieler', std: 'Stimme des Geräts', alt: 'Stimme des Geräts, einfache Wiedergabe', ki: 'Stimme von Google Gemini' };
     if (end) return `<main class="page">${head('Hörtest', 'settings')}
       <section class="card warn"><h2>Bitte diese Punkte prüfen</h2><ol class="steps"><li>Die Lautstärke mit den Tasten an der Seite erhöhen, während die App spricht.</li>${isIOS ? '<li>Den Stummmodus ausschalten, entweder am Schalter an der Seite oder im Kontrollzentrum über das Glockensymbol.</li>' : ''}<li>Prüfen, ob Kopfhörer oder ein Bluetooth-Lautsprecher verbunden sind.</li>${isIOS ? '<li>In den iPhone-Einstellungen unter Bedienungshilfen und „Gesprochene Inhalte“ bei „Stimmen“ eine italienische Stimme laden.</li>' : ''}</ol>
       ${canSpeakKi() ? '' : '<p>Mit einem Gemini-Schlüssel unter „KI-Zugang“ prüft der Hörtest zusätzlich eine Stimme von Google.</p>'}</section>
@@ -571,7 +571,10 @@ function resetAnswer() {
   const ex = S.list[S.i];
   if (ex?.k === 'match') S.m.right = shuffle(ex.pairs.map((_, i) => i));
   S.spoken = false;
+  prepare(S.list.slice(S.i, S.i + 3).flatMap(textsOf));
 }
+// Was in dieser Aufgabe vorgelesen werden kann.
+const textsOf = ex => [ex.w?.it, ex.audio, ex.say, ex.sayAfter, ex.k === 'speak' || ex.k === 'tf' ? ex.it : '', ex.k === 'free' ? ex.q : '', ex.k === 'type' ? ex.ans : ''];
 
 function autoSpeak() {
   const ex = S?.list[S.i];
@@ -907,6 +910,7 @@ const actions = {
   soundPlay: el => {
     const step = +el.dataset.step, path = speechPaths()[step], log = view.log || [];
     if (view.played) log.push(`${ttsInfo.path}: ${ttsInfo.voice}, ${ttsInfo.result}`);
+    else if (navigator.audioSession) log.push('Tonmodus ' + navigator.audioSession.type);
     if (path) say('Buongiorno! Come sta oggi?', { path, rate: profile()?.prefs.rate || 0.85 }); else log.push(navigator.userAgent.replace(/^.*?\(/, '('));
     view = { name: 'sound', step, played: !!path, log: step ? log : [] }; render();
   },
