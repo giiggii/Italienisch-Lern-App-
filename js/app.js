@@ -1,8 +1,10 @@
 import { PERSONS, PRAISE, COMFORT, LEVELS, BADGES } from './data.js';
 import { TOPICS } from './content.js';
 import { state, save, replaceState, profile, newProfile, allUnits, themes, unitById, dayKey, wordId, grade, stats, touchDay, liveStreak } from './store.js';
-import { buildTraining, recommend, topicStat, topicById, nextTopic, unitPct, hardCount, placeExercise, placeStep, PLACE_LEN, allStories, buildSession, storyExercises, collectWords, checkTyped, similar, shuffle, pick } from './exercises.js';
-import { aiReady, aiMode, canSendPhotos, initAI, provider, testAI, analysePhotos, moreExercises, explainMistake, wishUnit, toUnit, mergeMore, unitFromText, photoPrompt, morePrompt, copyText, parseJSON } from './ai.js';
+import { buildTraining, anyTask, recommend, nextUnit, topicStat, topicById, nextTopic, unitPct, hardCount, placeExercise, placeStep, PLACE_LEN, allStories, buildSession, storyExercises, collectWords, checkTyped, similar, shuffle, pick } from './exercises.js';
+import { compare, localCheck, pieces } from './sentence.js';
+import { voiceMode, startVoice, stopVoice, initVoice } from './voice.js';
+import { aiReady, aiMode, canSendPhotos, initAI, provider, testAI, analysePhotos, moreExercises, explainMistake, correctSentence, wishUnit, toUnit, mergeMore, unitFromText, photoPrompt, morePrompt, copyText, parseJSON } from './ai.js';
 
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
@@ -28,6 +30,10 @@ const ICONS = {
   camera: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4Z"/><circle cx="12" cy="13.200" r="3.500"/>',
   grammar: '<path d="M4 18 8.500 6 13 18M5.600 14h5.800"/><path d="M15 12.500c3-1.500 5-.5 5 1.700V18M20 14.500c-4 0-5.500.8-5.500 2.100 0 2 4 2 5.500-.1"/>',
   words: '<path d="M5 5h14v11H10l-5 4Z"/><path d="M9 9h6M9 12h4"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
+  stop: '<rect x="6.500" y="6.500" width="11" height="11" rx="2" fill="currentColor"/>',
+  pen: '<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8 18.500Z"/><path d="M14.500 6l3 3"/>',
+  share: '<path d="M12 15V4M8 7.500 12 3.500l4 4M5 12v7a1.500 1.500 0 0 0 1.500 1.500h11A1.500 1.500 0 0 0 19 19v-7"/>',
   play: '<path d="M8 5.500v13l11-6.500Z" fill="currentColor"/>',
   star: '<path d="m12 4 2.400 5.200 5.600.6-4.200 3.800 1.200 5.600-5-2.900-5 2.900 1.200-5.600L4 9.800l5.600-.6Z"/>',
   chev: '<path d="m9 5 7 7-7 7"/>', back: '<path d="m15 5-7 7 7 7"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
@@ -87,7 +93,7 @@ function installCard() {
   return `<section class="card"><h2>Als App installieren</h2>${body}</section>`;
 }
 
-function go(name, params = {}) { view = { name, ...params }; render(); window.scrollTo(0, 0); }
+function go(name, params = {}) { if (name !== 'session') stopVoice(true); view = { name, ...params }; render(); window.scrollTo(0, 0); }
 
 // ---------- Sprache: Vorlesen und Zuhören ----------
 let voices = [];
@@ -107,10 +113,6 @@ function speak(text, slow) {
     speechSynthesis.speak(u);
   } catch (e) { /* Vorlesen ist optional */ }
 }
-
-// In der eingebetteten Ansicht auf claude.ai ist das Mikrofon gesperrt, dort wird das Nachsprechen selbst bestätigt.
-const SR = window.claude ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
-let rec = null;
 
 let actx = null;
 function ding(ok) {
@@ -186,7 +188,7 @@ function tabbar(active) {
 // ---------- Trainingsassistent ----------
 const MINUTES = [[3, '3 Minuten', 'Eine ganz kurze Runde'], [5, '5 Minuten', 'Für eine Tasse Espresso'], [10, '10 Minuten', 'Eine gute, normale Einheit'], [15, '15 Minuten', 'Wenn Sie etwas mehr Zeit haben'], [25, '25 Minuten', 'Ausführlich üben']];
 const FOCUS = [['auto', '✨', 'Bitte für mich auswählen', 'Die App entscheidet nach Ihrem Lernstand'], ['words', '💬', 'Wörter', 'Neue Wörter lernen und bekannte festigen'], ['grammar', '🧱', 'Grammatik', 'Regeln verstehen und anwenden'], ['both', '🍝', 'Wörter und Grammatik', 'Von beidem etwas'], ['hard', '🔁', 'Was mir schwerfällt', 'Wörter und Sätze, die noch nicht sitzen']];
-const PLAYS = [['mix', '🎨', 'Bunt gemischt', 'Von allem etwas'], ['choose', '👆', 'Antippen', 'Die richtige Antwort auswählen'], ['pairs', '🧦', 'Paare finden', 'Was gehört zusammen?'], ['build', '🧩', 'Puzzeln', 'Sätze und Wörter zusammensetzen'], ['listen', '👂', 'Hören', 'Zuhören und verstehen'], ['speak', '🗣️', 'Sprechen', 'Laut nachsprechen'], ['write', '✏️', 'Schreiben', 'Selbst auf Italienisch schreiben'], ['read', '📖', 'Geschichte lesen', 'Eine kleine Geschichte mit Fragen']];
+const PLAYS = [['mix', '🎨', 'Bunt gemischt', 'Von allem etwas'], ['choose', '👆', 'Antippen', 'Die richtige Antwort auswählen'], ['pairs', '🧦', 'Paare finden', 'Was gehört zusammen?'], ['build', '🧩', 'Puzzeln', 'Sätze und Wörter zusammensetzen'], ['listen', '👂', 'Hören', 'Zuhören und verstehen'], ['speak', '🗣️', 'Sprechen', 'Laut nachsprechen'], ['sentences', '💬', 'Ganze Sätze', 'Selbst sprechen oder schreiben, mit Korrektur'], ['write', '✏️', 'Schreiben', 'Selbst auf Italienisch schreiben'], ['read', '📖', 'Geschichte lesen', 'Eine kleine Geschichte mit Fragen']];
 const DIFF = [[-1, '🌿', 'Leicht', 'Zum Aufwärmen oder an müden Tagen'], [0, '🌻', 'Wie gewohnt', 'Passend zu Ihrem Niveau'], [1, '⛰️', 'Etwas fordernder', 'Heute darf es schwieriger sein']];
 const freshCfg = p => ({ min: p.prefs.min, focus: 'auto', topics: [], units: [], play: 'mix', diff: 0 });
 const stepsOf = c => ['min', 'focus', ...(c.focus === 'grammar' || c.focus === 'both' ? ['topics'] : []), ...(c.focus === 'words' || c.focus === 'both' ? ['units'] : []), 'play', 'diff'];
@@ -283,6 +285,10 @@ const views = {
     return `<main class="page"><h1>Üben</h1>
       <button class="btn primary huge" data-act="wizard">${ic('sliders')} Training zusammenstellen</button>
       ${p.presets.length ? `<h2>Meine Lieblingstrainings</h2>${p.presets.map((x, i) => `<div class="preset"><button class="choice wide" data-act="startPreset" data-i="${i}"><span class="cicon">${ic('play')}</span><span class="grow"><b>${esc(cfgText(p, x.cfg))}</b><small>${x.cfg.min} Minuten, ${labelOf(PLAYS, x.cfg.play)[2]}</small></span></button><button class="del" data-act="delPreset" data-i="${i}" aria-label="Lieblingstraining entfernen">✕</button></div>`).join('')}` : ''}
+      <h2>Eigene Sätze</h2>
+      <button class="choice wide" data-act="quickSentences"><span class="cicon">${ic('mic')}</span><span class="grow"><b>Ganze Sätze üben</b><small>Sprechen oder schreiben, mit Korrektur</small></span>${ic('chev')}</button>
+      <button class="choice wide" data-act="freeOne"><span class="cicon">${ic('pen')}</span><span class="grow"><b>Meinen Satz prüfen</b><small>Ein beliebiger Satz auf Italienisch</small></span>${ic('chev')}</button>
+      ${p.sentences.length ? `<button class="choice wide" data-act="go" data-to="mine"><span class="cicon">${ic('units')}</span><span class="grow"><b>Meine Sätze</b><small>${p.sentences.length} gesammelt, auch für den Unterricht</small></span>${ic('chev')}</button>` : ''}
       <h2>Nach Thema</h2>
       <button class="choice wide" data-act="go" data-to="topics"><span class="cicon">${ic('grammar')}</span><span class="grow"><b>Grammatik</b><small>${TOPICS.length} Themen mit kurzer Erklärung</small></span>${ic('chev')}</button>
       <button class="choice wide" data-act="go" data-to="vocab"><span class="cicon">${ic('words')}</span><span class="grow"><b>Wortschatz</b><small>${themes().length} Themen für den Alltag</small></span>${ic('chev')}</button>
@@ -290,6 +296,13 @@ const views = {
       <h2>Spiele für zwischendurch</h2>
       <div class="games">${g('memory', '', '🃏', 'Memory', 'Wortpaare finden')}${play('pairs', '🧦', 'Paare', 'Was gehört zusammen?')}${play('build', '🧩', 'Puzzeln', 'Wörter und Sätze legen')}${play('listen', '👂', 'Hören', 'Zuhören und verstehen')}${p.prefs.speakEx ? play('speak', '🗣️', 'Sprechen', 'Laut nachsprechen') : ''}${play('read', '📖', 'Geschichten', 'Lesen und verstehen')}${g('start', 'data-mode="verbs"', '🔤', 'Verben', 'Verbformen üben')}</div>
     </main>${tabbar('practice')}`;
+  },
+
+  // Sammlung der eigenen Sätze, zum Nachlesen und für die nächste Unterrichtsstunde.
+  mine(p) {
+    return `<main class="page">${head('Meine Sätze')}<p>Hier stehen Ihre letzten Sätze. Sie können sie in die nächste Stunde mitnehmen.</p>
+      ${p.sentences.length ? `<button class="btn ghost" data-act="shareMine">${ic('share')} Für den Unterricht teilen</button>` : '<p class="muted">Noch keine Sätze.</p>'}
+      ${p.sentences.map((x, i) => `<section class="card mine"><div class="row"><div class="grow">${x.q ? `<p class="muted">${esc(x.q)}</p>` : ''}${x.ok ? '' : `<p class="it was">${esc(x.given)}</p>`}<p class="it">${esc(x.fixed)}</p></div>${sayBtn(x.fixed, 'sm')}<button class="del" data-act="delMine" data-i="${i}" aria-label="Satz entfernen">✕</button></div>${x.notes.length ? `<ul>${x.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</section>`).join('')}</main>${tabbar('practice')}`;
   },
 
   topics(p) {
@@ -330,7 +343,8 @@ const views = {
   news(p) {
     const n = (act, attrs, e, t, d) => `<button class="choice wide" data-act="${act}" ${attrs}><span class="cemoji">${e}</span><span class="grow"><b>${t}</b><small>${d}</small></span>${ic('chev')}</button>`;
     return `<main class="page">${head('Neu in dieser Testfassung', 'home')}<p>Diese Seite sehen nur Sie in der Testansicht. Tippen Sie auf eine Funktion, um sie auszuprobieren.</p>
-      ${n('wizard', '', '🎛️', 'Training zusammenstellen', 'Zeit, Inhalt, Übungsart und Schwierigkeit wählen')}${n('go', 'data-to="place"', '🎯', 'Einstufung', 'Selbst einschätzen oder kurz testen')}${n('startToday', '', '✨', 'Tagesempfehlung', 'Die App wählt selbst aus')}${n('go', 'data-to="topics"', '🧱', 'Grammatikbibliothek', `${TOPICS.length} Themen mit Erklärung`)}${n('go', 'data-to="vocab"', '💬', 'Wortschatz', `${themes().length} Themen`)}${n('quickPlay', 'data-play="build"', '🧩', 'Puzzeln', 'Wörter aus Buchstaben und Sätze legen')}${n('quickPlay', 'data-play="read"', '📖', 'Geschichten', `${allStories().length} kleine Texte mit Fragen`)}
+      <h2>Heute neu</h2>${n('quickSentences', '', '💬', 'Ganze Sätze üben', 'Sprechen oder schreiben, mit Korrektur')}${n('freeOne', '', '✍️', 'Meinen Satz prüfen', 'Ein beliebiger Satz auf Italienisch')}${n('go', 'data-to="mine"', '📒', 'Meine Sätze', 'Sammlung mit Korrekturen zum Teilen')}
+      <h2>Seit der letzten Fassung</h2>${n('wizard', '', '🎛️', 'Training zusammenstellen', 'Zeit, Inhalt, Übungsart und Schwierigkeit wählen')}${n('go', 'data-to="place"', '🎯', 'Einstufung', 'Selbst einschätzen oder kurz testen')}${n('startToday', '', '✨', 'Tagesempfehlung', 'Die App wählt selbst aus')}${n('go', 'data-to="topics"', '🧱', 'Grammatikbibliothek', `${TOPICS.length} Themen mit Erklärung`)}${n('go', 'data-to="vocab"', '💬', 'Wortschatz', `${themes().length} Themen`)}${n('quickPlay', 'data-play="build"', '🧩', 'Puzzeln', 'Wörter aus Buchstaben und Sätze legen')}${n('quickPlay', 'data-play="read"', '📖', 'Geschichten', `${allStories().length} kleine Texte mit Fragen`)}
       <p class="muted">Auch neu: Ein Tipp in vielen Aufgaben, das Weitermachen nach einer Unterbrechung und die Rückmeldung am Ende einer Übung.</p></main>${tabbar('home')}`;
   },
 
@@ -508,13 +522,13 @@ const views = {
 // ---------- Lerneinheit ----------
 function startSession(title, list, opts = {}) {
   if (!list.length) { toast('Dafür gibt es noch nicht genug Wörter. Lernen Sie zuerst ein paar Wörter unter „Heute“.'); return; }
-  S = { title, list, i: 0, right: 0, total: 0, xp: 0, wrong: [], parts: { w: [0, 0], g: [0, 0] }, opts, startLevel: profile().level };
+  S = { title, list, i: 0, right: 0, total: 0, xp: 0, wrong: [], parts: { w: [0, 0], g: [0, 0], s: [0, 0] }, opts, startLevel: profile().level };
   resetAnswer(); keep();
   go('session');
 }
 
 // Merkt sich die laufende Übung, damit man nach einer Unterbrechung an derselben Stelle weitermachen kann.
-function keep() { const p = profile(); if (p) { p.resume = S && S.i < S.list.length ? { at: Date.now(), S: { ...S, listening: false } } : null; save(); } }
+function keep() { const p = profile(); if (p) { p.resume = S && S.i < S.list.length ? { at: Date.now(), S: { ...S, listening: false, phase: S.phase === 'wait' ? 'ask' : S.phase } } : null; save(); } }
 
 function train(cfg, title) {
   const p = profile(), list = buildTraining(p, cfg);
@@ -523,8 +537,9 @@ function train(cfg, title) {
 }
 
 function resetAnswer() {
+  stopVoice(true);
   S.t0 = Date.now();
-  Object.assign(S, { phase: 'ask', sel: null, text: '', placed: [], fb: null, heard: '', listening: false, showDe: false, tip: false, m: { left: null, done: [], miss: false, bad: null } });
+  Object.assign(S, { phase: 'ask', sel: null, text: '', placed: [], fb: null, heard: '', voice: 'idle', spokenText: false, showDe: false, tip: false, m: { left: null, done: [], miss: false, bad: null } });
   const ex = S.list[S.i];
   if (ex?.k === 'match') S.m.right = shuffle(ex.pairs.map((_, i) => i));
   S.spoken = false;
@@ -534,7 +549,7 @@ function autoSpeak() {
   const ex = S?.list[S.i];
   if (!ex || S.phase !== 'ask' || S.spoken) return;
   S.spoken = true;
-  const t = ex.k === 'card' ? ex.w.it : ex.k === 'listen' ? ex.audio : ex.k === 'mc' && ex.big && ex.say ? ex.say : ex.k === 'speak' ? ex.it : '';
+  const t = ex.k === 'card' ? ex.w.it : ex.k === 'listen' ? ex.audio : ex.k === 'mc' && ex.big && ex.say ? ex.say : ex.k === 'speak' ? ex.it : ex.k === 'free' ? ex.q : '';
   if (t) setTimeout(() => speak(t), 250);
 }
 
@@ -595,8 +610,22 @@ function sessionView(p) {
     footer = S.phase === 'fb' ? null : '';
   } else if (ex.k === 'speak') {
     body = `<p class="task">Sprechen Sie laut nach</p><div class="prompt col"><div class="row centerrow"><h2 class="it">${esc(ex.it)}</h2>${sayBtn(ex.it)}</div><p class="muted">${esc(ex.de)}</p>
-      ${SR ? `<button class="mic ${S.listening ? 'on' : ''}" data-act="mic" aria-label="Aufnahme starten">🎤</button><p class="muted">${S.listening ? 'Ich höre zu …' : S.heard ? 'Verstanden: „' + esc(S.heard) + '“' : 'Auf das Mikrofon tippen und sprechen'}</p>` : '<p class="muted">Hören Sie zu und sprechen Sie den Satz zwei- bis dreimal laut nach.</p>'}</div>`;
+      ${voiceMode() ? `<button class="mic ${S.voice === 'listen' ? 'on' : ''}" data-act="mic" aria-label="${S.voice === 'listen' ? 'Aufnahme beenden' : 'Aufnahme starten'}" ${S.voice === 'work' ? 'disabled' : ''}>${ic(S.voice === 'listen' ? 'stop' : 'mic')}</button><p class="muted" role="status">${S.voice === 'listen' ? 'Ich höre zu … Tippen Sie noch einmal, wenn Sie fertig sind.' : S.voice === 'work' ? 'Einen Moment …' : S.heard ? 'Verstanden: „' + esc(S.heard) + '“' : 'Auf das Mikrofon tippen und sprechen'}</p>` : '<p class="muted">Hören Sie zu und sprechen Sie den Satz zwei- bis dreimal laut nach.</p>'}</div>`;
     footer = S.phase === 'fb' ? null : `<button class="btn primary huge" data-act="spoke">Ich habe es laut gesprochen</button>`;
+  }
+
+  if (ex.k === 'free' || ex.k === 'produce') {
+    const off = S.phase !== 'ask', L = S.voice === 'listen', w = S.voice === 'work';
+    body = `${ex.k === 'free'
+      ? (ex.any ? '<p class="task">Schreiben oder sagen Sie einen beliebigen Satz auf Italienisch</p>' : `<p class="task">Antworten Sie mit einem ganzen Satz</p><div class="prompt col"><div class="row centerrow"><span class="pemoji">${ex.emoji}</span><h2 class="it">${esc(ex.q)}</h2>${sayBtn(ex.q, 'sm')}</div><p class="muted">${esc(ex.de)}</p></div>`)
+      : `<p class="task">${ex.again ? 'Noch einmal, jetzt mit der Verbesserung' : 'Sagen oder schreiben Sie das auf Italienisch'}</p><div class="prompt"><h2>${esc(ex.de)}</h2></div>`}
+      ${voiceMode() ? `<button class="micbar ${L ? 'on' : ''}" data-act="mic" ${off || w ? 'disabled' : ''}>${ic(L ? 'stop' : 'mic')}<span>${L ? 'Fertig gesprochen' : w ? 'Ich schreibe mit …' : S.text ? 'Noch einmal sprechen' : 'Satz sprechen'}</span></button>` : ''}
+      <label class="muted" for="answer">${L ? 'Ich höre zu …' : S.spokenText ? 'Das habe ich verstanden. Sie können es noch ändern.' : voiceMode() ? 'oder schreiben' : 'Ihr Satz'}</label>
+      <textarea id="answer" class="answer long" rows="2" maxlength="300" lang="it" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="Ihr Satz auf Italienisch" data-in="text" ${off ? 'disabled' : ''}>${esc(S.text)}</textarea>
+      <div class="accents">${['à', 'è', 'é', 'ì', 'ò', 'ù'].map(a => `<button data-act="accent" data-c="${a}" ${off ? 'disabled' : ''}>${a}</button>`).join('')}</div>
+      ${off ? '' : voiceHelp()}`;
+    canCheck = S.text.trim() !== '' && S.voice === 'idle';
+    if (S.phase === 'wait') footer = '<button class="btn primary huge" disabled>Ich lese Ihren Satz …</button>';
   }
 
   if (S.opts.place && S.phase === 'ask') footer = `<button class="btn ghost" data-act="dunno">Das weiß ich nicht</button><button class="btn primary huge" data-act="check" ${canCheck ? '' : 'disabled'}>Prüfen</button>`;
@@ -606,12 +635,12 @@ function sessionView(p) {
   }
   const fb = S.fb;
   const panel = S.phase === 'fb' && fb ? `<div class="feedback ${fb.ok ? 'ok' : 'no'}" role="status" aria-live="polite">
-      <h2>${fb.ok ? '✓ ' + pick(PRAISE) : pick(COMFORT)}</h2>
-      ${fb.ok ? '' : `<p>Richtig ist: <b class="it">${esc(fb.correct)}</b></p>`}
+      <h2>${fb.title || (fb.ok ? '✓ ' + pick(PRAISE) : pick(COMFORT))}</h2>
+      ${fb.fix ? fixBox(fb.fix) : fb.ok ? '' : `<p>Richtig ist: <b class="it">${esc(fb.correct)}</b></p>`}
       ${fb.note ? `<p>${esc(fb.note)}</p>` : ''}${fb.ok && fb.correct && fb.showCorrect ? `<p class="it">${esc(fb.correct)}</p>` : ''}
       ${fb.explain ? `<p>${esc(fb.explain)}</p>` : ''}
       ${fb.ai ? `<p class="aiexp">💡 ${esc(fb.ai)}</p>` : ''}
-      <div class="row">${fb.say ? sayBtn(fb.say) : ''}${!fb.ok && aiReady() && !fb.ai ? `<button class="btn ghost slim" data-act="why">💡 Warum?</button>` : ''}<button class="btn primary grow" data-act="next">Weiter</button></div>
+      <div class="row">${fb.say ? sayBtn(fb.say) : ''}${!fb.ok && aiReady() && !fb.ai && !fb.fix ? `<button class="btn ghost slim" data-act="why">💡 Warum?</button>` : ''}<button class="btn primary grow" data-act="next">Weiter</button></div>
     </div>` : '';
 
   return `<main class="page session">
@@ -621,34 +650,84 @@ function sessionView(p) {
   </main>`;
 }
 
+// Der eigene Satz und die Verbesserung untereinander, Abweichungen sind hervorgehoben.
+function fixBox(f) {
+  const line = (s, bad, tag) => pieces(s, bad).map(([t, b]) => (b ? `<${tag}>${esc(t)}</${tag}>` : esc(t))).join('');
+  return `${f.ok ? `<p class="it fixline">${esc(f.fixed)}</p>` : `<p class="fixline"><small>Ihr Satz</small><span class="it">${line(f.given, f.gBad, 'del')}</span></p><p class="fixline"><small>${f.by === 'model' ? 'Unser Vorschlag' : 'Besser so'}</small><span class="it">${line(f.fixed, f.tBad, 'mark')}</span></p>`}
+    ${f.de ? `<p class="muted">${esc(f.de)}</p>` : ''}${f.notes.length ? `<ul>${f.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    ${f.also ? `<p>Man kann auch sagen: <span class="it">${esc(f.also)}</span></p>` : ''}
+    ${f.by === 'rules' ? '<p class="muted small">Ohne KI prüft die App nur häufige Fehler wie Artikel, Verbformen und Akzente.</p>' : ''}
+    ${f.by === 'model' && !f.ok ? '<p class="muted small">Ohne KI vergleicht die App mit einem Mustersatz. Andere Sätze können auch richtig sein.</p><button class="btn ghost slim" data-act="acceptOwn">Mein Satz passt auch</button>' : ''}`;
+}
+
+// Hilfe zum Sprechen. Das Diktat der Handytastatur geht immer, auch ohne Internetdienst in der App.
+function voiceHelp() {
+  const rec = voiceMode() === 'rec' ? '<p class="muted small">Ihre Aufnahme wird zum Aufschreiben an Google gesendet und in der App nicht gespeichert.</p>' : '';
+  return rec + (isIOS || !voiceMode() ? `<details class="help"><summary>${voiceMode() ? 'Mit der Tastatur diktieren' : 'Lieber sprechen? So geht es'}</summary>${isIOS
+    ? '<ol class="steps"><li>Einmalig: Einstellungen, Allgemein, Tastatur, Tastaturen, „Tastatur hinzufügen“, dann „Italienisch“ wählen. Dort auch „Diktierfunktion aktivieren“ einschalten.</li><li>Hier in das Feld tippen und mit der Weltkugel zur italienischen Tastatur wechseln.</li><li>Auf das Mikrofon der Tastatur tippen und den Satz sprechen.</li></ol>'
+    : '<p>Tippen Sie in das Feld und danach auf das Mikrofon Ihrer Handytastatur. Die Tastatur muss auf Italienisch eingestellt sein. In dieser Ansicht steht das Mikrofon der App nicht zur Verfügung.</p>'}</details>` : '');
+}
+
 function taskText(ex) {
   if (ex.k === 'mc') return ex.q; if (ex.k === 'tf') return 'Ist der Satz richtig? ' + ex.it; if (ex.k === 'listen') return 'Hörverstehen: ' + ex.audio;
   if (ex.k === 'cloze') return ex.sent + (ex.de ? ' (' + ex.de + ')' : ''); if (ex.k === 'order' || ex.k === 'type') return 'Übersetze: ' + ex.de;
   return ex.it || '';
 }
 
-function settle(ok, { correct = '', given = '', note = '', showCorrect = false } = {}) {
+function settle(ok, { correct = '', given = '', note = '', showCorrect = false, fix = null, title = '' } = {}) {
   const p = profile(), ex = S.list[S.i];
   S.phase = 'fb';
-  S.fb = { ok, correct, given, note, showCorrect, explain: ex.explain || '', say: ex.say || ex.sayAfter || ex.reveal || (ex.k === 'type' ? ex.ans : ''), task: taskText(ex) };
-  if (!ex.retry) { S.total++; if (ok) S.right++; const q = S.parts[ex.part || 'w']; q[1]++; if (ok) q[0]++; }
+  S.fb = { ok, correct, given, note, showCorrect, explain: ex.explain || '', say: ex.say || ex.sayAfter || ex.reveal || (ex.k === 'type' ? ex.ans : ''), task: taskText(ex), fix, title };
+  if (fix) S.fb.say = fix.fixed;
+  if (!ex.retry) { S.total++; if (ok) S.right++; const q = (S.parts[ex.part || 'w'] ||= [0, 0]); q[1]++; if (ok) q[0]++; }
   p.answers++; if (ok) p.correct++;
   S.xp += ok ? (ex.retry || S.tip ? 5 : 10) : 2;
   if (!S.opts.place) (ex.items || []).forEach(id => grade(p, id, ok));
   if (ex.xid) p.done[ex.xid] = (p.done[ex.xid] || 0) + 1;
   if (S.opts.place) { S.est = Math.max(1, Math.min(5, S.est + placeStep(ok, S.i))); S.used.push(ex.items[0]); }
-  else if (p.auto) p.level = Math.max(1, Math.min(5, p.level + (ok ? 0.05 : -0.12)));
+  else if (p.auto && ex.k !== 'free') p.level = Math.max(1, Math.min(5, p.level + (ok ? 0.05 : -0.12)));
   if (!ok) {
     if (correct && !S.wrong.includes(correct)) S.wrong.push(correct);
-    if (!ex.retry && !S.opts.place) S.list.push({ ...ex, retry: true });
+    // Ein verbesserter freier Satz kommt am Ende noch einmal als eigene kleine Aufgabe.
+    if (ex.k === 'free') { if (fix?.de && !ex.any) S.list.push({ k: 'produce', part: 's', de: fix.de, ans: fix.fixed, say: fix.fixed, items: [], retry: true, again: true, tip: fix.fixed }); }
+    else if (!ex.retry && !S.opts.place) S.list.push({ ...ex, retry: true });
   }
   ding(ok); keep(); render();
   const say = S.fb.say;
   if (say && ex.k !== 'listen') setTimeout(() => { if (S && S.list[S.i] === ex) speak(say); }, 350);
 }
 
+// Prüft einen ganzen Satz. Mit KI-Zugang entscheidet die KI, sonst der Vergleich oder die Regeln auf dem Gerät.
+async function checkSentence(ex) {
+  const cur = S, given = S.text.replace(/\s+/g, ' ').trim(), spoken = S.spokenText, p = profile();
+  const done = f => {
+    if (ex.k === 'free' || !f.ok) { p.sentences.unshift({ at: Date.now(), q: ex.q || (ex.k === 'produce' ? ex.de : ''), given, fixed: f.fixed, ok: f.ok, notes: f.notes }); p.sentences = p.sentences.slice(0, 60); }
+    const d = f.ok ? { gBad: [], tBad: [] } : compare(given, f.fixed);
+    settle(f.ok, { correct: f.fixed, given, fix: { given, also: '', de: '', ...f, gBad: d.gBad, tBad: d.tBad }, title: !f.ok ? 'Fast! So klingt es besser' : f.by === 'rules' ? '✓ Keine häufigen Fehler gefunden' : '' });
+  };
+  const own = ex.k === 'produce' ? compare(given, ex.ans, { spoken }) : null;
+  if (own?.perfect) return done({ ok: true, fixed: own.target, notes: [], by: 'model' });
+  if (aiReady() && navigator.onLine !== false) {
+    S.phase = 'wait'; keep(); render();
+    try {
+      const r = await correctSentence({ text: given, question: ex.q, meaning: ex.k === 'produce' ? ex.de : '', level: p.level, spoken });
+      if (S !== cur || S.list[S.i] !== ex || S.phase !== 'wait') return;
+      return done({ ...r, de: ex.k === 'produce' && !ex.again ? '' : r.de, by: 'ai' });
+    } catch (e) {
+      if (S !== cur || S.list[S.i] !== ex || S.phase !== 'wait') return;
+      if (e.retry) { S.phase = 'ask'; render(); toast(e.message, 6000); return; }
+      toast('Die KI ist gerade nicht erreichbar. Ich prüfe auf dem Gerät.', 4000);
+    }
+  }
+  if (own) return done({ ok: own.ok, fixed: own.target, notes: own.notes, by: 'model' });
+  const r = localCheck(given);
+  done({ ok: r.ok, fixed: r.fixed, notes: [...r.notes, ...r.hints], by: 'rules' });
+}
+
 function check() {
   const ex = S.list[S.i];
+  if (S.phase !== 'ask') return;
+  if (ex.k === 'free' || ex.k === 'produce') { if (S.voice === 'idle' && S.text.trim()) checkSentence(ex); return; }
   if (ex.k === 'tf') settle(S.sel === ex.ans, { correct: ex.full, given: ex.opts[S.sel], showCorrect: ex.ans === 1 });
   else if (ex.k === 'mc' || ex.k === 'listen') settle(S.sel === ex.ans, { correct: ex.opts[ex.ans], given: ex.opts[S.sel] });
   else if (ex.k === 'cloze') {
@@ -690,7 +769,7 @@ function finish() {
   const a = Math.round(S.startLevel), b = Math.round(p.level);
   const levelMsg = b > a ? `📈 Sie werden besser! Die Aufgaben werden jetzt etwas anspruchsvoller (Stufe ${b}: ${LEVELS[b - 1].name}).`
     : b < a ? `🌿 Wir gehen einen Schritt zurück und festigen die Grundlagen (Stufe ${b}: ${LEVELS[b - 1].name}). Das ist völlig in Ordnung.` : '';
-  lastSummary = { xp, right: S.right, total: S.total, wrong: S.wrong.slice(0, 6), badges: awardBadges(p), levelMsg, opts: S.opts, parts: [['Wörter', ...S.parts.w], ['Grammatik', ...S.parts.g]].filter(x => x[2]) };
+  lastSummary = { xp, right: S.right, total: S.total, wrong: S.wrong.slice(0, 6), badges: awardBadges(p), levelMsg, opts: S.opts, parts: [['Wörter', ...S.parts.w], ['Grammatik', ...S.parts.g], ['Eigene Sätze', ...(S.parts.s || [0, 0])]].filter(x => x[2]) };
   save(); S = null; go('summary');
 }
 
@@ -799,11 +878,11 @@ const actions = {
   },
   pickProfile: el => { state.current = el.dataset.id; save(); go('home'); },
   start: el => launch(el.dataset.mode, el.dataset.unit),
-  again: () => { const o = lastSummary.opts; if (o.cfg) train(o.cfg); else if (o.mode) launch(o.mode, o.unitId); else go('home'); },
+  again: () => { const o = lastSummary.opts; if (o.any) actions.freeOne(); else if (o.cfg) train(o.cfg); else if (o.mode) launch(o.mode, o.unitId); else go('home'); },
   // Tagesempfehlung und Trainingsassistent
   startToday: () => { const p = profile(), rec = recommend(p); train(rec.cfg, rec.title); },
   quickMin: el => { profile().prefs.min = +el.dataset.m; save(); render(); },
-  resume: () => { const p = profile(); if (!p.resume) return; S = p.resume.S; S.t0 = Date.now(); S.spoken = false; go('session'); },
+  resume: () => { const p = profile(); if (!p.resume) return; S = p.resume.S; S.t0 = Date.now(); S.spoken = false; S.voice = 'idle'; go('session'); },
   wizard: () => go('wizard', { cfg: freshCfg(profile()), step: 'min', edit: false }),
   wSet: el => {
     const c = view.cfg, k = el.dataset.k, v = k === 'min' || k === 'diff' ? +el.dataset.v : el.dataset.v;
@@ -821,6 +900,24 @@ const actions = {
   startPreset: el => train(profile().presets[+el.dataset.i].cfg),
   delPreset: async el => { if (await confirmBox('Dieses Lieblingstraining entfernen?', 'Entfernen')) { profile().presets.splice(+el.dataset.i, 1); save(); render(); } },
   quickPlay: el => train({ ...freshCfg(profile()), min: 5, focus: 'words', play: el.dataset.play }, labelOf(PLAYS, el.dataset.play)[2]),
+  quickSentences: () => train({ ...freshCfg(profile()), min: 5, focus: 'both', topics: [nextTopic(profile()).id], units: [nextUnit(profile()).id], play: 'sentences' }, 'Ganze Sätze'),
+  freeOne: () => startSession('Meinen Satz prüfen', [anyTask()], { any: true }),
+  delMine: el => { profile().sentences.splice(+el.dataset.i, 1); save(); render(); },
+  shareMine: async () => {
+    const text = 'Meine italienischen Sätze\n\n' + profile().sentences.slice(0, 20).map(x => (x.ok ? x.fixed : `Mein Satz: ${x.given}\nVerbessert: ${x.fixed}`) + (x.notes.length ? '\n' + x.notes.map(n => '• ' + n).join('\n') : '')).join('\n\n');
+    try { if (navigator.share && !window.claude) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Kopiert. Sie können die Sätze jetzt in eine Nachricht einfügen.'); } }
+    catch (e) { if (e.name !== 'AbortError') toast('Teilen ist hier leider nicht möglich.'); }
+  },
+  acceptOwn: () => {
+    const ex = S.list[S.i], p = profile(), f = S.fb;
+    if (!f?.fix || f.ok) return;
+    if (!ex.retry) { S.right++; S.parts[ex.part || 'w'][0]++; }
+    p.correct++; S.xp += 5; (ex.items || []).forEach(id => grade(p, id, true));
+    const last = S.list[S.list.length - 1]; if (last !== ex && last.retry && last.ans === ex.ans) S.list.pop();
+    S.wrong = S.wrong.filter(x => x !== f.correct);
+    if (p.sentences[0]?.given === f.fix.given) p.sentences.shift();
+    f.ok = true; f.title = '✓ Gut, dann zählt Ihr Satz'; f.fix = { ...f.fix, by: 'own', gBad: [], tBad: [], notes: [] }; keep(); render();
+  },
   startHard: () => train({ ...freshCfg(profile()), focus: 'hard' }),
   openTopic: el => go('topic', { id: el.dataset.id }),
   startTopic: el => train({ ...freshCfg(profile()), focus: 'grammar', topics: [el.dataset.id] }),
@@ -954,24 +1051,29 @@ const actions = {
   },
   spoke: () => settle(true, { note: 'Lautes Sprechen ist die beste Übung.' }),
   mic: () => {
-    if (!SR || S.listening) return;
-    const cur = S, ex = S.list[S.i];
+    if (S.voice === 'listen') { stopVoice(); return; }
+    if (S.phase !== 'ask' || S.voice !== 'idle') return;
+    const cur = S, ex = S.list[S.i], long = ex.k !== 'speak';
     // Verspätete Ergebnisse zählen nur, solange dieselbe Aufgabe noch offen ist.
     const active = () => S === cur && S.list[S.i] === ex && S.phase === 'ask';
-    try {
-      window.speechSynthesis?.cancel?.();
-      rec = new SR(); rec.lang = 'it-IT'; rec.interimResults = false; rec.maxAlternatives = 3;
-      rec.onresult = e => {
+    window.speechSynthesis?.cancel?.();
+    if (long) { S.text = ''; S.spokenText = false; }
+    startVoice({
+      state: v => { if (S === cur && S.list[S.i] === ex) { S.voice = v; if (S.phase === 'ask') render(); } },
+      error: msg => { if (active()) toast(msg, 5000); },
+      text: (t, final, alts) => {
         if (!active()) return;
-        const alts = Array.from(e.results[0]).map(a => a.transcript);
-        const best = alts.map(t => [similar(t, ex.it), t]).sort((a, b) => b[0] - a[0])[0];
-        S.heard = best[1]; S.listening = false;
-        if (best[0] >= 0.72) settle(true, { note: `Sehr gut ausgesprochen! Verstanden: „${best[1]}“` }); else { render(); toast('Noch nicht ganz. Hören Sie noch einmal zu und versuchen Sie es erneut.'); }
-      };
-      rec.onerror = () => { if (!active()) return; S.listening = false; render(); toast('Das Mikrofon konnte nicht verwendet werden. Sprechen Sie einfach laut nach und tippen Sie auf den Knopf unten.', 5000); };
-      rec.onend = () => { if (active() && S.listening) { S.listening = false; render(); } };
-      S.listening = true; rec.start(); render();
-    } catch (e) { S.listening = false; toast('Das Mikrofon steht hier nicht zur Verfügung.'); }
+        if (long) {
+          S.text = t ? t[0].toUpperCase() + t.slice(1) : ''; S.spokenText = true;
+          const f = document.getElementById('answer'); if (f) f.value = S.text;
+          return;
+        }
+        S.heard = [t, ...(alts || S.alts || [])].sort((x, y) => similar(y, ex.it) - similar(x, ex.it))[0];
+        S.alts = alts;
+        if (similar(S.heard, ex.it) >= 0.72) { stopVoice(true); S.voice = 'idle'; settle(true, { note: `Sehr gut ausgesprochen! Verstanden: „${S.heard}“` }); }
+        else if (final) toast('Noch nicht ganz. Hören Sie noch einmal zu und versuchen Sie es erneut.');
+      },
+    }, { sentence: long });
   },
   why: async el => {
     el.disabled = true; el.textContent = '💡 Einen Moment …';
@@ -991,8 +1093,8 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const k = e.target.dataset?.in;
   if (k === 'text' && S) {
-    S.text = e.target.value;
-    const b = document.querySelector('[data-act="check"]'); if (b) b.disabled = !S.text.trim();
+    S.text = e.target.value; if (S.voice === 'idle' && !S.text) S.spokenText = false;
+    const b = document.querySelector('[data-act="check"]'); if (b) b.disabled = !S.text.trim() || S.voice !== 'idle';
     const g = document.querySelector('.gap'); if (g) g.textContent = S.text || ' ';
   }
   if (k === 'apiKey' || k === 'proxyUrl') {
@@ -1019,7 +1121,8 @@ document.addEventListener('keydown', e => {
   const typing = e.target.matches?.('input, textarea');
   // Am Computer: Zifferntasten wählen eine Antwort, die Eingabetaste bestätigt.
   if (!typing && S.phase === 'ask' && /^[1-9]$/.test(e.key)) { document.querySelectorAll('.opts .opt')[e.key - 1]?.click(); return; }
-  if (e.key !== 'Enter' || e.repeat || e.target.closest?.('.sfoot button, .feedback button')) return;
+  if (e.key !== 'Enter' || e.repeat || S.phase === 'wait' || e.isComposing || e.target.closest?.('.sfoot button, .feedback button')) return;
+  e.preventDefault();
   if (S.phase === 'fb') next();
   else { const b = document.querySelector('.sfoot .btn.primary'); if (b && !b.disabled) b.click(); }
 });
@@ -1042,6 +1145,7 @@ const setup = location.hash.match(/^#k=(.+)$/);
 if (setup) { try { state.settings.apiKey = decodeURIComponent(setup[1]); state.settings.gemModel = ''; save(); setTimeout(() => toast('✓ Der KI-Zugang ist eingerichtet.', 5000), 400); } catch (e) { /* ungültiger Link */ } }
 initDesktop();
 window.claude?.use?.('tts').then(t => { ttsClaude = t; }).catch(() => {});
+initVoice(() => { if (S && S.phase === 'ask' && S.voice === 'idle' || view.name === 'practice') render(); });
 initAI(() => { if (!S && view.name !== 'memory') render(); });
 navigator.storage?.persist?.().catch?.(() => {});
 render();

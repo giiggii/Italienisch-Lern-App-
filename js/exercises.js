@@ -1,6 +1,7 @@
 // Erzeugt Lerneinheiten: wählt Wörter nach Wiederholungsplan und passt die Aufgabenart an das Niveau an.
 import { VERBS, PERSONS } from './data.js';
 import { TOPICS } from './content.js';
+import { PROMPTS } from './prompts.js';
 import { state, allUnits, themes, wordId, norm, stripAcc } from './store.js';
 
 export const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -195,7 +196,7 @@ export function buildSession(p, { unitIds = null, mode = 'mix', len } = {}) {
   return [...cards.filter(c => rest.some(e => e.items && e.items.includes(c.w.id))), ...rest];
 }
 
-function lev(a, b) {
+export function lev(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
   for (let j = 1; j <= b.length; j++) d[0][j] = j;
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
@@ -272,6 +273,18 @@ export function recommend(p) {
     why: own ? 'Aus Ihrem Unterricht, verbunden mit passender Grammatik.' : topicStat(p, t).seen || unitSeen(p, u) ? 'Hier haben Sie zuletzt angefangen. Heute geht es weiter.' : 'Ein neues Thema, passend zu Ihrem Niveau.' };
 }
 
+// Einen ganzen Satz selbst sagen oder schreiben. Der Tipp zeigt die benötigten Wörter durcheinander.
+function produceFrom(it, de, items, part, explain = '') {
+  return { k: 'produce', de, ans: it, items, part, say: it, explain, tip: `Diese Wörter brauchen Sie: ${shuffle(tokens(it.replace(/[.,!?;:]/g, ''))).join(' · ')}` };
+}
+// Freie Sätze: passende Aufforderungen, zuletzt gestellte Fragen kommen später wieder.
+export function freeTasks(p, L, n) {
+  const seen = q => p.sentences.reduce((a, s) => a + (s.q === q), 0);
+  return shuffle(PROMPTS).filter(x => x[0] <= L + 1).sort((a, b) => seen(a[2]) - seen(b[2]) || Math.abs(a[0] - L) - Math.abs(b[0] - L)).slice(0, n)
+    .map(([, emoji, q, de, start]) => ({ k: 'free', part: 's', emoji, q, de, items: [], tip: `Ein möglicher Anfang: ${start}` }));
+}
+export const anyTask = () => ({ k: 'free', part: 's', any: true, emoji: '✍️', q: '', de: 'Ihr eigener Satz', items: [], tip: 'Fehlt Ihnen ein Wort, dürfen Sie es auf Deutsch einsetzen.' });
+
 function grammarExercise(p, t, i, kind, first) {
   const [level, sent, de, ans, wrong, explain, base] = t.items[i], full = fill(sent, ans);
   const o = { items: [gid(t, i)], say: full, tip: t.rule, explain: explain || '', part: 'g' };
@@ -284,6 +297,7 @@ function grammarExercise(p, t, i, kind, first) {
     const others = shuffle(t.items.map(x => x[2]).filter(x => x !== de)).slice(0, 2);
     return { ...o, ...mcFrom('', de, others), k: 'listen', audio: full, reveal: full, tip: '' };
   }
+  if (kind === 'produce') return produceFrom(full, de, o.items, 'g', explain);
   if (kind === 'speak') return { ...o, k: 'speak', it: full, de, tip: '' };
   const typed = kind === 'write';
   return { ...o, k: 'cloze', sent, full, de, ans, opts: typed ? null : shuffle([ans, ...wrong]), base: base || '', first };
@@ -292,8 +306,9 @@ function grammarExercise(p, t, i, kind, first) {
 function grammarPart(p, topics, n, play, L) {
   const now = Date.now();
   const pool = topics.flatMap(t => t.items.map((x, i) => { const s = p.items[gid(t, i)]; return { t, i, lv: x[0], box: s?.box || 0, r: Math.abs(x[0] - L) * 0.9 + (s ? s.box * 0.7 + (s.due > now ? 1.2 : 0) : 0.4) + Math.random() * 0.8 }; })).sort((a, b) => a.r - b.r);
-  const kindsFor = eff => ({ choose: ['cloze', 'tf'], listen: ['listen'], build: ['order'], write: ['write'], speak: ['speak'] }[play]
-    || (eff < 2 ? ['cloze', 'tf', 'cloze', 'listen'] : eff < 3.2 ? ['cloze', 'order', 'tf', 'cloze', 'listen'] : eff < 4.2 ? ['order', 'write', 'cloze', 'tf'] : ['write', 'order', 'write', 'tf']));
+  if (play === 'sentences') for (let i = pool.length - 1; i >= 0; i--) if (!orderable(pool[i].t.items[pool[i].i][1])) pool.splice(i, 1);
+  const kindsFor = eff => ({ choose: ['cloze', 'tf'], listen: ['listen'], build: ['order'], write: ['write'], speak: ['speak'], sentences: ['produce'] }[play]
+    || (eff < 2 ? ['cloze', 'tf', 'cloze', 'listen'] : eff < 3.2 ? ['cloze', 'order', 'tf', 'cloze', 'listen'] : eff < 4.2 ? ['order', 'write', 'cloze', 'tf'] : ['write', 'order', 'produce', 'tf']));
   const out = [];
   let last = '';
   for (let j = 0; j < n && pool.length; j++) {
@@ -301,7 +316,7 @@ function grammarPart(p, topics, n, play, L) {
     let kind = pick(kinds);
     if (kind === last && kinds.length > 1) kind = pick(kinds.filter(k => k !== last)) || kind;
     last = kind;
-    out.push({ e: grammarExercise(p, o.t, o.i, kind), lv: o.lv + (kind === 'write' ? 1 : kind === 'order' ? 0.6 : 0) });
+    out.push({ e: grammarExercise(p, o.t, o.i, kind), lv: o.lv + (kind === 'write' || kind === 'produce' ? 1 : kind === 'order' ? 0.6 : 0) });
   }
   return out.sort((a, b) => a.lv - b.lv).map(o => o.e);
 }
@@ -317,6 +332,10 @@ function wordPart(p, words, n, play, L) {
     for (let i = 0; i < Math.max(2, Math.round(n / 3)); i++) { const g = ok.slice(i * 4, i * 4 + 4); if (g.length === 4) out.push(g); else break; }
     if (!out.length && ok.length >= 3) out.push(ok.slice(0, 4));
     return out.map(g => ({ k: 'match', part: 'w', pairs: g.map(w => [w.it, w.de]), items: g.map(w => w.id) }));
+  }
+  if (play === 'sentences') {
+    const l = order.filter(w => orderable(w.ex_it) && w.ex_de);
+    return [...l.filter(st), ...l.filter(w => !st(w))].slice(0, n).flatMap(w => [...(st(w) ? [] : [{ k: 'card', part: 'w', w }]), produceFrom(w.ex_it, w.ex_de, [w.id], 'w')]).slice(0, n + 2);
   }
   const forced = { choose: ['itde', 'deit', 'cloze'], listen: ['listen'], build: ['order', 'letters'], write: ['type'], speak: ['speak'] }[play];
   const out = [], maxNew = L < 2 ? 3 : L < 3.5 ? 5 : 7;
@@ -336,10 +355,11 @@ const withTip = e => (e.tip !== undefined || !e.items?.length || !['type', 'cloz
 
 export const allStories = () => allUnits().flatMap(u => (u.stories || []).map(s => ({ ...s, unit: u.id })));
 
-// cfg: { min, focus: auto|grammar|words|both|hard, topics, units, play: mix|choose|listen|build|write|speak|pairs|read, diff: -1|0|1 }
+// cfg: { min, focus: auto|grammar|words|both|hard, topics, units, play: mix|choose|listen|build|write|speak|pairs|read|sentences, diff: -1|0|1 }
 export function buildTraining(p, cfg) {
   if (cfg.focus === 'auto') cfg = { ...recommend(p).cfg, min: cfg.min, play: cfg.play, diff: cfg.diff };
-  const n = lenFor(p, cfg.min), L = Math.max(1, Math.min(5, p.level + cfg.diff * 0.9));
+  // Ganze Sätze dauern länger, deshalb sind es weniger Aufgaben.
+  const full = lenFor(p, cfg.min), n = cfg.play === 'sentences' ? Math.max(4, Math.round(full * 0.6)) : full, L = Math.max(1, Math.min(5, p.level + cfg.diff * 0.9));
   const topics = (cfg.topics.length ? cfg.topics.map(topicById).filter(Boolean) : [nextTopic(p)]);
   const chosen = cfg.units.filter(id => allUnits().some(u => u.id === id)), units = chosen.length ? chosen : [nextUnit(p).id];
   const out = [];
@@ -350,7 +370,7 @@ export function buildTraining(p, cfg) {
     return list.flatMap(storyExercises);
   }
   if (cfg.focus === 'hard') {
-    const g = hardItems(p).slice(0, Math.floor(n / 2)), kind = { listen: 'listen', build: 'order', write: 'write', speak: 'speak' }[cfg.play];
+    const g = hardItems(p).slice(0, Math.floor(n / 2)), kind = { listen: 'listen', build: 'order', write: 'write', speak: 'speak', sentences: 'produce' }[cfg.play];
     const due = collectWords(null).filter(w => p.items[w.id]).sort((a, b) => p.items[a.id].due - p.items[b.id].due);
     const hard = hardWords(p).filter(w => p.items[w.id].ko), ids = new Set(hard.map(w => w.id));
     out.push(...wordPart(p, [...hard, ...due.filter(w => !ids.has(w.id))], n - g.length, cfg.play, L));
@@ -375,6 +395,11 @@ export function buildTraining(p, cfg) {
     const m = collectWords(units).filter(w => w.it.length < 26 && w.de.length < 26 && out.some(e => e.items?.includes(w.id)));
     if (m.length >= 4) { const g = shuffle(m).slice(0, 4); out.push({ k: 'match', part: 'w', pairs: g.map(w => [w.it, w.de]), items: g.map(w => w.id) }); }
   }
+  if (cfg.play === 'sentences') {
+    const free = freeTasks(p, L, Math.max(1, Math.floor(n / 4)));
+    return [...out.slice(0, Math.max(3, out.length - free.length)), ...free].map(withTip);
+  }
+  if (cfg.play === 'mix' && L >= 3 && n >= 10) out.push(...freeTasks(p, L, 1));
   return out.map(withTip);
 }
 

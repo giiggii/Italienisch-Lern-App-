@@ -5,6 +5,7 @@ Eine Lern-App für das Smartphone, die den wöchentlichen Italienischunterricht 
 ## Funktionen
 
 - **Persönliches Training ohne KI:** Ein Assistent fragt nach Zeit, Inhalt, Übungsart und Schwierigkeit und stellt daraus ein Training zusammen. Grundlage sind 17 Grammatikthemen und 16 Wortschatzthemen in `js/content.js`. Zusammenstellungen lassen sich als Lieblingstraining merken.
+- **Ganze Sätze sprechen und schreiben:** Die Lernenden übersetzen einen Satz, antworten auf eine Frage oder geben einen beliebigen Satz ein. Die Verbesserung wird Wort für Wort hervorgehoben und kurz erklärt. Mit KI-Zugang prüft die KI jeden Satz. Ohne KI vergleicht die App mit einem Mustersatz oder sucht nach häufigen Fehlern (`js/sentence.js`). Unter „Meine Sätze“ lassen sich die Korrekturen für den Unterricht teilen.
 - **Einstufung und Tagesempfehlung:** Neue Personen schätzen sich selbst ein oder machen einen kurzen Test. Danach schlägt die App täglich ein passendes Thema vor.
 - **Unterbrechen und weitermachen:** Eine angefangene Übung wird gespeichert und bis zu drei Tage auf der Startseite angeboten.
 - **Fotos aus dem Unterricht:** Kamera oder Fotomediathek, bis zu sechs Bilder pro Lektion. Daraus entstehen Wortliste, Grammatikkarten, Verbtabellen, eine kleine Geschichte, ein Kultur-Häppchen und 14 bis 18 Aufgaben.
@@ -58,10 +59,13 @@ Die Quelldateien liegen in `css/` und `js/`. `python3 build.py` fügt sie zu `pa
 
 - Lernstände, Profile und Lektionen liegen ausschließlich im lokalen Speicher des Browsers auf dem Gerät.
 - Fotos werden auf dem Gerät verkleinert, zur Auswertung an den eingerichteten KI-Dienst (Google Gemini oder Claude) gesendet und in der App nicht gespeichert.
+- Eigene Sätze werden nur mit eingerichtetem KI-Zugang zur Korrektur gesendet. Tonaufnahmen gehen nur dann an Google Gemini, wenn die Spracherkennung des Browsers nicht zur Verfügung steht und ein Gemini-Schlüssel eingetragen ist. Die Spracherkennung des Browsers kann den Ton je nach Hersteller ebenfalls an einen Server senden.
 - Unter **Mehr → Daten** lässt sich eine Sicherung speichern und auf einem anderen Gerät einspielen.
 
 ## Bekannte Grenzen
 
-- Die Spracherkennung für Ausspracheübungen hängt vom Browser ab. In der Ansicht auf claude.ai ist das Mikrofon gesperrt, dort bestätigt man das Nachsprechen selbst.
+- In Apps auf dem Home-Bildschirm des iPhones stellt WebKit die Spracherkennung des Browsers nicht bereit (WebKit-Fehler 225298). Die App nimmt dort auf und lässt Gemini mitschreiben. Ohne Schlüssel bleibt das Diktat der iPhone-Tastatur, dafür muss die italienische Tastatur hinzugefügt sein.
+- Eine Spracherkennung glättet manchmal Fehler oder versteht etwas falsch. Der erkannte Text lässt sich deshalb vor der Prüfung ändern.
+- Die Prüfung ohne KI findet nur eindeutige Fehler wie falsche Artikel, Verbformen, verschmolzene Präpositionen und Akzente.
 - Die Vorlesestimme stammt vom Gerät. Auf dem iPhone lässt sich unter **Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Italienisch** eine hochwertigere Stimme laden.
 - Safari löscht lokal gespeicherte Daten einer Website nach sieben Tagen Safari-Nutzung ohne Besuch. Apps auf dem Home-Bildschirm sind davon ausgenommen und haben einen eigenen, von Safari getrennten Speicher (<https://webkit.org/tracking-prevention/>). Die App sollte deshalb immer über das Symbol geöffnet werden. Wird das Symbol gelöscht, geht der Lernstand verloren, sofern keine Sicherung besteht.
