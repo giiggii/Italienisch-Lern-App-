@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Parliamo</title>
-<meta name="claude:search" content="Lern-App für Italienisch auf dem Niveau A1 mit deutscher Oberfläche. Man übt mit Wortkarten, Hörverstehen, Lückentexten, Satzbau, Memory und Verb-Trainer, sammelt Punkte und Abzeichen und erstellt aus Fotos von Unterrichtsblättern eigene Lektionen. Große Schrift und große Schaltflächen auf warmem, hellem Grund, ähnlich wie eine Vokabel-App.">
+<meta name="claude:search" content="Lern-App für Italienisch auf dem Niveau A1 mit deutscher Oberfläche. Man übt mit Wortkarten, Hörverstehen, Lückentexten, Satzbau, Memory und Verb-Trainer, stellt sich nach Zeit, Thema, Grammatik und Übungsart ein eigenes Training zusammen, sammelt Punkte und erstellt aus Fotos von Unterrichtsblättern eigene Lektionen. Große Schrift und große Schaltflächen auf warmem, hellem Grund mit einem gezeichneten Küstendorf, ähnlich wie eine Vokabel-App.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -186,6 +186,45 @@ textarea { min-height: 8rem; }
 .steps { padding-left: 1.3rem; margin: .4rem 0 .8rem; } .steps li { margin: .35rem 0; }
 #promptbox { font-size: .8rem; min-height: 6rem; }
 
+/* Titelbild und Startseite */
+.ic { width: 1.6rem; height: 1.6rem; flex: none; }
+.hero { position: relative; margin: -1rem calc(-1 * max(16px, env(safe-area-inset-left, 0px))) .9rem; }
+.scene { display: block; width: 100%; height: 7.8rem; border-radius: 0 0 28px 28px; }
+.hero.plain .scene { height: 12.5rem; }
+.herotop { position: absolute; inset: calc(.8rem + env(safe-area-inset-top)) 1rem auto; display: flex; justify-content: space-between; align-items: center; }
+.herotop .streak { background: #fffdf8; }
+.greet { font-size: 1.5rem; margin-block: .5rem; }
+.today { border: 0; box-shadow: 0 2px 14px rgba(80,50,30,.12); padding: 1rem 1.1rem; }
+.today h2 { font-size: 1.25rem; margin: .1rem 0 .3rem; } .today .btn { margin-bottom: .1rem; }
+.ask { font-weight: 600; margin-top: .6rem; }
+.resume { display: flex; align-items: center; gap: .8rem; background: var(--amber-bg); border-color: #e9cf95; } .resume p { margin: .1rem 0 0; }
+.goalline .bar { height: .8rem; }
+
+@media (max-height: 700px) and (max-width: 899px) { .scene { height: 5.6rem; } }
+
+/* Auswahlkarten */
+.choice { display: flex; align-items: center; gap: .9rem; width: 100%; min-height: 4.4rem; padding: .75rem 1rem; margin: .55rem 0; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); }
+.choice b, .choice small { display: block; } .choice b { font-size: 1.08rem; line-height: 1.25; } .choice small { line-height: 1.3; margin-top: .1rem; }
+.choice.on { border-color: var(--primary); background: var(--sel); } .choice .tick { color: var(--primary); }
+.choice > .ic:last-child { color: var(--muted); width: 1.3rem; height: 1.3rem; } .choice.on > .ic:last-child { color: var(--primary); width: 1.7rem; height: 1.7rem; }
+.cemoji { font-size: 1.7rem; width: 2.4rem; text-align: center; flex: none; display: grid; place-items: center; color: var(--primary); } .cemoji .ic { width: 2rem; height: 2rem; }
+.cicon { width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--accent-bg); color: var(--primary); display: grid; place-items: center; flex: none; }
+.lvtag { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--accent-bg); display: grid; place-items: center; font-weight: 800; flex: none; }
+.it2 { font-style: italic; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; } .grid2 .choice { flex-direction: column; text-align: center; margin: 0; padding: .9rem .5rem; gap: .3rem; justify-content: center; position: relative; } .grid2 .tick { position: absolute; top: .4rem; right: .4rem; } .grid2 .cemoji { font-size: 2.1rem; }
+.wizard h1 { font-size: 1.7rem; }
+.planrow { display: flex; align-items: center; gap: .8rem; width: 100%; background: none; border: 0; border-top: 1px solid var(--line); text-align: left; padding: .8rem 0; min-height: 4rem; } .planrow:first-child { border-top: 0; }
+.planrow small, .planrow b { display: block; } .edit { color: var(--primary); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+.plan { padding-block: .2rem; }
+.preset { display: flex; align-items: center; gap: .6rem; } .preset .choice { flex: 1; min-width: 0; }
+.rule p { font-size: 1.12rem; } .rule .conj td { padding: .5rem .2rem; } .rule .conj td.it { font-size: 1.2rem; }
+.base { background: var(--accent-bg); border-radius: 10px; padding: .3rem .8rem; }
+.tipbtn { margin-top: 1rem; } .tipbox { background: var(--amber-bg); border-radius: 14px; padding: .8rem 1rem; margin-top: 1rem; }
+.sfoot .btn + .btn { margin-top: .6rem; } .session:has(.sfoot .btn + .btn) { padding-bottom: 11rem; }
+.back { display: inline-flex; align-items: center; gap: .2rem; } .back .ic { width: 1.3rem; height: 1.3rem; }
+.tabbar button { font-size: .8rem; gap: .1rem; } .tabbar .ic { width: 1.75rem; height: 1.75rem; }
+.summary .card .bar { height: .7rem; margin: 0; }
+
 /* Großer Bildschirm (Computer, iPad im Querformat): Navigation links, Inhalt breiter */
 @media (min-width: 900px) {
   .tabbar { top: 0; right: auto; width: 13rem; flex-direction: column; gap: .3rem; padding: 1.5rem .8rem; border-top: 0; border-right: 1px solid var(--line); }
@@ -195,7 +234,9 @@ textarea { min-height: 8rem; }
   .page.session { max-width: 42rem; padding-top: 2rem; }
   .words, .badges { grid-template-columns: 1fr 1fr; } .games { grid-template-columns: repeat(3, 1fr); } .badges { grid-template-columns: repeat(4, 1fr); }
   .memory { grid-template-columns: repeat(4, 1fr); } .tiles { grid-template-columns: repeat(3, 1fr); }
-  .opt:not(:disabled):hover, .unit:hover, .game:hover { border-color: var(--primary); }
+  .hero { margin-inline: 0; } .scene, .hero.plain .scene { height: 15rem; border-radius: 28px; }
+  .choices:not(:has(.grid2, h2)) { display: grid; grid-template-columns: 1fr 1fr; column-gap: .8rem; } .grid2 { grid-template-columns: repeat(4, 1fr); }
+  .opt:not(:disabled):hover, .unit:hover, .game:hover, .choice:hover { border-color: var(--primary); }
 }
 </style>
 </head>
@@ -352,10 +393,470 @@ const BADGES = [
   { id: 'memory', emoji: '🃏', name: 'Gutes Gedächtnis', text: 'Ein Memory-Spiel gewonnen', test: p => p.memory >= 1 },
 ];
 
+// ---- content.js ----
+// Eingebaute Übungsbibliothek: Grammatikthemen, Wortschatzthemen und kleine Geschichten. Funktioniert ohne KI und ohne Internet.
+
+// Aufgabe: [Stufe, Satz mit ___, Übersetzung, richtige Form, falsche Formen, Erklärung (freiwillig)]
+const TOPICS = [
+  { id: 'art', level: 1, title: 'Der, die, das', it: 'il, lo, la, l\'', group: 'Grundlagen',
+    rule: 'Männliche Wörter haben meistens „il“, weibliche „la“. Vor einem Vokal steht „l\'“. Vor z und vor s mit Konsonant steht bei männlichen Wörtern „lo“.',
+    table: [['il', 'il vino'], ['lo', 'lo zucchero'], ['la', 'la casa'], ['l\'', 'l\'amico']],
+    items: [
+      [1, '___ vino è buono.', 'Der Wein ist gut.', 'Il', ['La', 'Lo']],
+      [1, '___ casa è grande.', 'Das Haus ist groß.', 'La', ['Il', 'Lo']],
+      [1, '___ pizza è pronta.', 'Die Pizza ist fertig.', 'La', ['Il', 'Lo']],
+      [1, '___ treno parte adesso.', 'Der Zug fährt jetzt ab.', 'Il', ['La', 'Lo']],
+      [2, '___ acqua è fresca.', 'Das Wasser ist frisch.', 'L\'', ['La', 'Il'], '„Acqua“ beginnt mit einem Vokal, deshalb wird „la“ zu „l\'“.'],
+      [2, '___ amico di Paolo è simpatico.', 'Der Freund von Paolo ist nett.', 'L\'', ['Il', 'Lo'], '„Amico“ beginnt mit einem Vokal, deshalb steht „l\'“.'],
+      [2, 'Dov\'è ___ zucchero?', 'Wo ist der Zucker?', 'lo', ['il', 'la'], 'Vor z steht bei männlichen Wörtern „lo“.'],
+      [3, '___ studente legge un libro.', 'Der Student liest ein Buch.', 'Lo', ['Il', 'La'], 'Vor s mit einem weiteren Konsonanten steht „lo“.'],
+      [3, 'Metto ___ zaino in macchina.', 'Ich lege den Rucksack ins Auto.', 'lo', ['il', 'la'], 'Vor z steht bei männlichen Wörtern „lo“.'],
+      [3, '___ mano destra è fredda.', 'Die rechte Hand ist kalt.', 'La', ['Il', 'Lo'], '„La mano“ endet auf o, ist aber weiblich.'],
+      [4, '___ problema è risolto.', 'Das Problem ist gelöst.', 'Il', ['La', 'Lo'], '„Il problema“ endet auf a, ist aber männlich.'],
+    ] },
+  { id: 'un', level: 1, title: 'Ein und eine', it: 'un, uno, una, un\'', group: 'Grundlagen',
+    rule: 'Bei männlichen Wörtern steht „un“, vor z und vor s mit Konsonant „uno“. Bei weiblichen Wörtern steht „una“, vor einem Vokal „un\'“ mit Apostroph.',
+    table: [['un', 'un caffè, un amico'], ['uno', 'uno specchio'], ['una', 'una birra'], ['un\'', 'un\'amica']],
+    items: [
+      [1, 'Vorrei ___ caffè.', 'Ich hätte gern einen Kaffee.', 'un', ['una', 'uno']],
+      [1, 'Prendo ___ birra.', 'Ich nehme ein Bier.', 'una', ['un', 'uno']],
+      [1, 'Ho ___ figlia.', 'Ich habe eine Tochter.', 'una', ['un', 'uno']],
+      [1, 'Leggo ___ libro.', 'Ich lese ein Buch.', 'un', ['una', 'uno']],
+      [2, 'Marco è ___ amico.', 'Marco ist ein Freund.', 'un', ['uno', 'una'], 'Vor einem Vokal steht bei männlichen Wörtern einfach „un“ ohne Apostroph.'],
+      [3, 'Anna è ___ amica.', 'Anna ist eine Freundin.', 'un\'', ['una', 'uno'], 'Weibliche Wörter mit Vokal am Anfang bekommen „un\'“.'],
+      [3, 'Compro ___ specchio.', 'Ich kaufe einen Spiegel.', 'uno', ['un', 'una'], 'Vor s mit einem weiteren Konsonanten steht „uno“.'],
+      [3, 'C\'è ___ sconto oggi?', 'Gibt es heute einen Rabatt?', 'uno', ['un', 'una'], 'Vor s mit einem weiteren Konsonanten steht „uno“.'],
+      [2, 'Cerco ___ albergo in centro.', 'Ich suche ein Hotel im Zentrum.', 'un', ['uno', 'una']],
+      [4, 'Aspetto da ___ ora.', 'Ich warte seit einer Stunde.', 'un\'', ['una', 'uno'], '„Ora“ ist weiblich und beginnt mit einem Vokal.'],
+    ] },
+  { id: 'ess', level: 1, title: 'Sein und haben', it: 'essere, avere', group: 'Verben',
+    rule: '„Essere“ heißt sein, „avere“ heißt haben. Beim Alter sagt man im Italienischen „haben“: Ho settant\'anni. Auch Hunger und Durst „hat“ man: Ho fame, ho sete.',
+    table: [['io', 'sono, ho'], ['tu', 'sei, hai'], ['lui / lei', 'è, ha'], ['noi', 'siamo, abbiamo'], ['voi', 'siete, avete'], ['loro', 'sono, hanno']],
+    items: [
+      [1, 'Io ___ tedesco.', 'Ich bin Deutscher.', 'sono', ['sei', 'ho']],
+      [1, 'Maria ___ simpatica.', 'Maria ist sympathisch.', 'è', ['sono', 'ha']],
+      [1, 'Tu ___ molto gentile.', 'Du bist sehr freundlich.', 'sei', ['è', 'hai']],
+      [1, 'Io ___ fame.', 'Ich habe Hunger.', 'ho', ['sono', 'ha'], 'Hunger „hat“ man: Ho fame.'],
+      [2, 'Noi ___ in vacanza.', 'Wir sind im Urlaub.', 'siamo', ['siete', 'abbiamo']],
+      [2, 'Noi ___ due figli.', 'Wir haben zwei Kinder.', 'abbiamo', ['siamo', 'avete']],
+      [2, 'Paolo ___ sessant\'anni.', 'Paolo ist sechzig Jahre alt.', 'ha', ['è', 'ho'], 'Beim Alter sagt man „haben“: Ha sessant\'anni.'],
+      [2, 'Voi ___ di Monaco?', 'Seid ihr aus München?', 'siete', ['siamo', 'avete']],
+      [3, 'Gli amici ___ una casa al mare.', 'Die Freunde haben ein Haus am Meer.', 'hanno', ['sono', 'ha']],
+      [3, 'I bambini ___ stanchi.', 'Die Kinder sind müde.', 'sono', ['hanno', 'siamo']],
+      [3, 'Quanti anni ___, signora?', 'Wie alt sind Sie, meine Dame?', 'ha', ['è', 'hai'], 'In der Höflichkeitsform steht das Verb wie bei „lei“.'],
+    ] },
+  { id: 'are', level: 1, title: 'Verben auf -are', it: 'parlare, abitare', group: 'Verben',
+    rule: 'Die Endung -are fällt weg und wird ersetzt: -o, -i, -a, -iamo, -ate, -ano. Die Person erkennt man an der Endung, deshalb kann „io“ oder „tu“ wegfallen.',
+    table: [['io', 'parlo'], ['tu', 'parli'], ['lui / lei', 'parla'], ['noi', 'parliamo'], ['voi', 'parlate'], ['loro', 'parlano']],
+    items: [
+      [1, 'Io ___ italiano.', 'Ich spreche Italienisch.', 'parlo', ['parli', 'parla'], '', 'parlare'],
+      [1, 'Tu ___ a Roma?', 'Wohnst du in Rom?', 'abiti', ['abito', 'abita'], '', 'abitare'],
+      [1, 'Luca ___ in banca.', 'Luca arbeitet in der Bank.', 'lavora', ['lavoro', 'lavori'], '', 'lavorare'],
+      [2, 'Noi ___ la pasta.', 'Wir essen Nudeln.', 'mangiamo', ['mangiate', 'mangiano'], '', 'mangiare'],
+      [2, 'Voi ___ il treno?', 'Wartet ihr auf den Zug?', 'aspettate', ['aspettiamo', 'aspettano'], '„Aspettare“ steht ohne Präposition: aspettare il treno.', 'aspettare'],
+      [2, 'La nonna ___ molto bene.', 'Die Großmutter kocht sehr gut.', 'cucina', ['cucino', 'cucinano'], '', 'cucinare'],
+      [3, 'I ragazzi ___ la musica.', 'Die Jugendlichen hören Musik.', 'ascoltano', ['ascolta', 'ascoltate'], '', 'ascoltare'],
+      [3, 'Stasera io ___ con il cane.', 'Heute Abend spiele ich mit dem Hund.', 'gioco', ['gioca', 'giochi'], '', 'giocare'],
+      [3, 'Tu ___ sempre il conto!', 'Du bezahlst immer die Rechnung!', 'paghi', ['paga', 'pago'], 'Damit das g hart bleibt, kommt ein h dazu: tu paghi.', 'pagare'],
+      [4, 'Noi ___ un regalo per Anna.', 'Wir suchen ein Geschenk für Anna.', 'cerchiamo', ['cercate', 'cercano'], 'Damit das c hart bleibt, kommt ein h dazu: noi cerchiamo.', 'cercare'],
+    ] },
+  { id: 'ereire', level: 2, title: 'Verben auf -ere und -ire', it: 'leggere, dormire, capire', group: 'Verben',
+    rule: 'Bei -ere: -o, -i, -e, -iamo, -ete, -ono. Bei -ire: -o, -i, -e, -iamo, -ite, -ono. Manche Verben auf -ire schieben -isc- ein, zum Beispiel capire: capisco, capisci, capisce, capiamo, capite, capiscono.',
+    table: [['io', 'leggo, dormo, capisco'], ['tu', 'leggi, dormi, capisci'], ['lui / lei', 'legge, dorme, capisce'], ['noi', 'leggiamo, dormiamo, capiamo'], ['voi', 'leggete, dormite, capite'], ['loro', 'leggono, dormono, capiscono']],
+    items: [
+      [1, 'Io ___ il giornale.', 'Ich lese die Zeitung.', 'leggo', ['leggi', 'legge'], '', 'leggere'],
+      [1, 'Il bambino ___ bene.', 'Das Kind schläft gut.', 'dorme', ['dormo', 'dormi'], '', 'dormire'],
+      [2, 'Tu ___ un caffè?', 'Nimmst du einen Kaffee?', 'prendi', ['prende', 'prendo'], '', 'prendere'],
+      [2, 'Non ___ la domanda.', 'Ich verstehe die Frage nicht.', 'capisco', ['capisce', 'capisci'], '„Capire“ schiebt -isc- ein: io capisco.', 'capire'],
+      [2, 'Il treno ___ alle otto.', 'Der Zug fährt um acht Uhr ab.', 'parte', ['parto', 'parti'], '', 'partire'],
+      [2, 'Noi ___ una cartolina.', 'Wir schreiben eine Postkarte.', 'scriviamo', ['scrivete', 'scrivono'], '', 'scrivere'],
+      [3, 'Il negozio ___ alle nove.', 'Das Geschäft öffnet um neun Uhr.', 'apre', ['apri', 'apro'], '', 'aprire'],
+      [3, 'I miei amici ___ a Bologna.', 'Meine Freunde leben in Bologna.', 'vivono', ['vive', 'viviamo'], '', 'vivere'],
+      [3, 'Voi ___ la finestra?', 'Schließt ihr das Fenster?', 'chiudete', ['chiudono', 'chiudiamo'], '', 'chiudere'],
+      [4, 'Anna ___ il vino rosso.', 'Anna bevorzugt den Rotwein.', 'preferisce', ['preferisco', 'preferiscono'], '„Preferire“ schiebt -isc- ein: lei preferisce.', 'preferire'],
+      [4, 'Gli studenti ___ alle sette.', 'Die Studenten sind um sieben Uhr fertig.', 'finiscono', ['finisce', 'finiamo'], '„Finire“ schiebt -isc- ein: loro finiscono.', 'finire'],
+    ] },
+  { id: 'irr', level: 2, title: 'Unregelmäßige Verben', it: 'andare, fare, venire', group: 'Verben',
+    rule: 'Einige sehr häufige Verben folgen keiner festen Regel. Am besten lernt man sie in kurzen Sätzen: Vado a casa. Faccio la spesa. Vengo da Monaco.',
+    table: [['io', 'vado, faccio, vengo'], ['tu', 'vai, fai, vieni'], ['lui / lei', 'va, fa, viene'], ['noi', 'andiamo, facciamo, veniamo'], ['voi', 'andate, fate, venite'], ['loro', 'vanno, fanno, vengono']],
+    items: [
+      [1, 'Io ___ al mercato.', 'Ich gehe zum Markt.', 'vado', ['vai', 'va'], '', 'andare'],
+      [1, 'Come ___, Anna?', 'Wie geht es dir, Anna?', 'stai', ['sto', 'sta'], '', 'stare'],
+      [2, 'Noi ___ colazione al bar.', 'Wir frühstücken in der Bar.', 'facciamo', ['fate', 'fanno'], 'Im Italienischen „macht“ man Frühstück: fare colazione.', 'fare'],
+      [2, 'Oggi ___ caldo.', 'Heute ist es warm.', 'fa', ['fanno', 'sono'], 'Beim Wetter steht „fare“: Fa caldo, fa freddo.', 'fare'],
+      [2, 'Tu ___ con noi?', 'Kommst du mit uns?', 'vieni', ['viene', 'vengo'], '', 'venire'],
+      [2, 'Io ___ da Monaco.', 'Ich komme aus München.', 'vengo', ['viene', 'vieni'], '', 'venire'],
+      [3, 'Loro ___ in montagna.', 'Sie fahren in die Berge.', 'vanno', ['vado', 'andate'], '', 'andare'],
+      [3, 'Che cosa ___, signora?', 'Was trinken Sie, meine Dame?', 'beve', ['bevi', 'bevo'], '', 'bere'],
+      [3, 'Stasera noi ___ con gli amici.', 'Heute Abend gehen wir mit den Freunden aus.', 'usciamo', ['uscite', 'escono'], '', 'uscire'],
+      [4, 'Maria ___ di casa alle otto.', 'Maria geht um acht Uhr aus dem Haus.', 'esce', ['esco', 'escono'], '', 'uscire'],
+      [4, 'I signori Rossi ___ domani.', 'Herr und Frau Rossi kommen morgen.', 'vengono', ['viene', 'veniamo'], '', 'venire'],
+    ] },
+  { id: 'mod', level: 2, title: 'Können, wollen, müssen', it: 'potere, volere, dovere', group: 'Verben',
+    rule: 'Nach „potere“, „volere“ und „dovere“ steht das zweite Verb im Infinitiv: Posso entrare? Höflich bittet man mit „vorrei“ (ich möchte gern).',
+    table: [['io', 'posso, voglio, devo'], ['tu', 'puoi, vuoi, devi'], ['lui / lei', 'può, vuole, deve'], ['noi', 'possiamo, vogliamo, dobbiamo'], ['voi', 'potete, volete, dovete'], ['loro', 'possono, vogliono, devono']],
+    items: [
+      [1, '___ entrare?', 'Kann ich hereinkommen?', 'Posso', ['Può', 'Puoi'], '', 'potere'],
+      [1, 'Oggi ___ lavorare.', 'Heute muss ich arbeiten.', 'devo', ['deve', 'devi'], '', 'dovere'],
+      [2, '___ un gelato, Marco?', 'Willst du ein Eis, Marco?', 'Vuoi', ['Vuole', 'Voglio'], '', 'volere'],
+      [2, 'Scusi, mi ___ aiutare?', 'Entschuldigung, können Sie mir helfen?', 'può', ['puoi', 'posso'], 'Mit „scusi“ spricht man jemanden mit Sie an, deshalb „può“.', 'potere'],
+      [2, 'Noi ___ partire presto.', 'Wir müssen früh abfahren.', 'dobbiamo', ['dovete', 'devono'], '', 'dovere'],
+      [2, '___ prenotare un tavolo, per favore.', 'Ich möchte bitte einen Tisch reservieren.', 'Vorrei', ['Vuole', 'Vuoi'], '„Vorrei“ ist die höfliche Form von „voglio“.', 'volere'],
+      [3, 'Voi ___ venire domani?', 'Könnt ihr morgen kommen?', 'potete', ['possono', 'possiamo'], '', 'potere'],
+      [3, 'I bambini non ___ dormire.', 'Die Kinder wollen nicht schlafen.', 'vogliono', ['vuole', 'volete'], '', 'volere'],
+      [4, 'Gli ospiti ___ aspettare un momento.', 'Die Gäste müssen einen Moment warten.', 'devono', ['deve', 'dovete'], '', 'dovere'],
+      [4, 'Qui non si ___ fumare.', 'Hier darf man nicht rauchen.', 'può', ['posso', 'puoi'], '„Si può“ heißt „man kann“ oder „man darf“.', 'potere'],
+    ] },
+  { id: 'plu', level: 2, title: 'Die Mehrzahl', it: 'i libri, le case', group: 'Grundlagen',
+    rule: 'Wörter auf -o und -e enden in der Mehrzahl auf -i, Wörter auf -a meistens auf -e. Die Artikel ändern sich mit: il wird zu i, lo und l\' (männlich) zu gli, la und l\' (weiblich) zu le.',
+    table: [['il libro', 'i libri'], ['lo studente', 'gli studenti'], ['l\'amico', 'gli amici'], ['la casa', 'le case'], ['la notte', 'le notti']],
+    items: [
+      [1, 'Compro due ___.', 'Ich kaufe zwei Bücher.', 'libri', ['libro', 'libre']],
+      [1, 'Le ___ sono rosse.', 'Die Äpfel sind rot.', 'mele', ['mela', 'meli']],
+      [2, 'Restiamo tre ___.', 'Wir bleiben drei Nächte.', 'notti', ['notte', 'notta'], 'Wörter auf -e enden in der Mehrzahl auf -i.'],
+      [2, '___ libri sono nuovi.', 'Die Bücher sind neu.', 'I', ['Gli', 'Le']],
+      [2, '___ case sono antiche.', 'Die Häuser sind alt.', 'Le', ['I', 'Gli']],
+      [3, '___ amici arrivano stasera.', 'Die Freunde kommen heute Abend an.', 'Gli', ['I', 'Le'], 'Vor einem Vokal steht bei männlichen Wörtern „gli“.'],
+      [3, '___ studenti studiano molto.', 'Die Studenten lernen viel.', 'Gli', ['I', 'Le'], 'Vor s mit einem weiteren Konsonanten steht „gli“.'],
+      [3, 'Vorrei due ___, per favore.', 'Ich hätte gern zwei Kaffee, bitte.', 'caffè', ['caffi', 'caffe'], 'Wörter mit Akzent am Ende bleiben gleich: un caffè, due caffè.'],
+      [4, 'Ho freddo alle ___.', 'Mir ist kalt an den Händen.', 'mani', ['mane', 'mano'], '„La mano“ hat eine besondere Mehrzahl: le mani.'],
+      [4, 'Mangio due ___ a colazione.', 'Ich esse zwei Eier zum Frühstück.', 'uova', ['uovi', 'uove'], '„L\'uovo“ hat eine besondere Mehrzahl: le uova.'],
+    ] },
+  { id: 'agg', level: 2, title: 'Eigenschaftswörter', it: 'rosso, rossa, rossi, rosse', group: 'Grundlagen',
+    rule: 'Das Eigenschaftswort passt sich dem Hauptwort an: il vino rosso, la mela rossa, i vini rossi, le mele rosse. Wörter auf -e haben nur zwei Formen: grande und grandi. Meistens steht es hinter dem Hauptwort.',
+    table: [['il gatto', 'nero'], ['la gonna', 'nera'], ['i gatti', 'neri'], ['le gonne', 'nere']],
+    items: [
+      [1, 'La casa è ___.', 'Das Haus ist klein.', 'piccola', ['piccolo', 'piccoli'], '', 'piccolo'],
+      [1, 'Il vino è ___.', 'Der Wein ist rot.', 'rosso', ['rossa', 'rosse'], '', 'rosso'],
+      [2, 'Le scarpe sono ___.', 'Die Schuhe sind neu.', 'nuove', ['nuova', 'nuovi'], '', 'nuovo'],
+      [2, 'I ragazzi sono ___.', 'Die Jungen sind müde.', 'stanchi', ['stanco', 'stanche'], '', 'stanco'],
+      [2, 'La zuppa è ___.', 'Die Suppe ist heiß.', 'calda', ['caldo', 'calde'], '', 'caldo'],
+      [3, 'Le stanze sono ___.', 'Die Zimmer sind groß.', 'grandi', ['grande', 'granda'], 'Wörter auf -e enden in der Mehrzahl auf -i.', 'grande'],
+      [3, 'Mangiamo i pomodori ___.', 'Wir essen die frischen Tomaten.', 'freschi', ['fresche', 'fresco'], '„Il pomodoro“ ist männlich, deshalb „freschi“.', 'fresco'],
+      [3, 'Anna e Maria sono ___.', 'Anna und Maria sind Italienerinnen.', 'italiane', ['italiani', 'italiana'], 'Zwei Frauen, deshalb die weibliche Mehrzahl.', 'italiano'],
+      [4, 'Paolo e Maria sono ___.', 'Paolo und Maria sind Italiener.', 'italiani', ['italiane', 'italiano'], 'Bei Männern und Frauen zusammen steht die männliche Mehrzahl.', 'italiano'],
+      [4, 'È una giornata ___.', 'Es ist ein wichtiger Tag.', 'importante', ['importanta', 'importanti'], '', 'importante'],
+    ] },
+  { id: 'ce', level: 1, title: 'Es gibt', it: 'c\'è, ci sono', group: 'Sätze bauen',
+    rule: '„C\'è“ steht bei einer Sache: C\'è un bar. „Ci sono“ steht bei mehreren: Ci sono due bar. Als Frage ändert sich nur die Stimme: C\'è un bar?',
+    table: [['eine Sache', 'c\'è un parco'], ['mehrere', 'ci sono due parchi'], ['verneint', 'non c\'è, non ci sono']],
+    items: [
+      [1, '___ un bar qui vicino?', 'Gibt es hier in der Nähe eine Bar?', 'C\'è', ['Ci sono', 'È']],
+      [1, 'In piazza ___ molti turisti.', 'Auf dem Platz sind viele Touristen.', 'ci sono', ['c\'è', 'è']],
+      [1, 'Oggi ___ il sole.', 'Heute scheint die Sonne.', 'c\'è', ['ci sono', 'ha']],
+      [2, 'In frigo non ___ latte.', 'Im Kühlschrank ist keine Milch.', 'c\'è', ['ci sono', 'ha']],
+      [2, '___ due farmacie in centro.', 'Es gibt zwei Apotheken im Zentrum.', 'Ci sono', ['C\'è', 'Sei']],
+      [2, 'Quante camere ___?', 'Wie viele Zimmer gibt es?', 'ci sono', ['c\'è', 'è']],
+      [3, 'Sul tavolo ___ i bicchieri.', 'Auf dem Tisch stehen die Gläser.', 'ci sono', ['c\'è', 'è']],
+      [3, 'Non ___ problema!', 'Kein Problem!', 'c\'è', ['ci sono', 'ha']],
+      [3, 'Stasera ___ un concerto in chiesa.', 'Heute Abend gibt es ein Konzert in der Kirche.', 'c\'è', ['ci sono', 'sono']],
+    ] },
+  { id: 'fra', level: 1, title: 'Fragewörter', it: 'chi, che cosa, dove, quando', group: 'Sätze bauen',
+    rule: 'Das Fragewort steht am Anfang, das Verb folgt direkt danach: Dove abita Maria? „Quanto“ passt sich an: quanto vino, quanta acqua, quanti anni, quante mele.',
+    table: [['chi', 'wer'], ['che cosa', 'was'], ['dove', 'wo, wohin'], ['quando', 'wann'], ['come', 'wie'], ['perché', 'warum'], ['quanto', 'wie viel']],
+    items: [
+      [1, '___ abita Maria? A Roma.', 'Wo wohnt Maria? In Rom.', 'Dove', ['Quando', 'Chi']],
+      [1, '___ ti chiami?', 'Wie heißt du?', 'Come', ['Chi', 'Dove'], 'Auf Italienisch fragt man: Come ti chiami?'],
+      [1, '___ è quella signora? È mia zia.', 'Wer ist die Dame dort? Sie ist meine Tante.', 'Chi', ['Che cosa', 'Quando']],
+      [2, '___ parte il treno? Alle dieci.', 'Wann fährt der Zug ab? Um zehn.', 'Quando', ['Dove', 'Perché']],
+      [2, '___ costa il biglietto?', 'Wie viel kostet die Fahrkarte?', 'Quanto', ['Quanti', 'Quando']],
+      [2, '___ prendi? Un cappuccino.', 'Was nimmst du? Einen Cappuccino.', 'Che cosa', ['Chi', 'Dove']],
+      [3, '___ non vieni? Sono stanca.', 'Warum kommst du nicht? Ich bin müde.', 'Perché', ['Chi', 'Quanto']],
+      [3, '___ anni ha tuo padre?', 'Wie alt ist dein Vater?', 'Quanti', ['Quanto', 'Quante'], '„Anni“ ist männliche Mehrzahl, deshalb „quanti“.'],
+      [3, '___ mele vuole, signora?', 'Wie viele Äpfel möchten Sie, meine Dame?', 'Quante', ['Quanti', 'Quanta'], '„Mele“ ist weibliche Mehrzahl, deshalb „quante“.'],
+      [4, 'Di ___ è questo ombrello?', 'Wem gehört dieser Regenschirm?', 'chi', ['che', 'dove']],
+    ] },
+  { id: 'pre', level: 2, title: 'Kleine Wörter: in, a, da, di', it: 'a, in, da, di, con, per', group: 'Sätze bauen',
+    rule: 'Bei Städten steht „a“, bei Ländern „in“: a Roma, in Italia. „Da“ heißt von oder seit, außerdem „zu“ bei Personen: vado dal medico. „Di“ zeigt Herkunft und Besitz: Sono di Monaco.',
+    table: [['a', 'a Roma'], ['in', 'in Italia'], ['da', 'da due anni'], ['di', 'il libro di Anna'], ['con', 'con gli amici'], ['per', 'per te']],
+    items: [
+      [1, 'Abito ___ Roma.', 'Ich wohne in Rom.', 'a', ['in', 'di'], 'Bei Städten steht „a“.'],
+      [1, 'Andiamo ___ Italia.', 'Wir fahren nach Italien.', 'in', ['a', 'di'], 'Bei Ländern steht „in“.'],
+      [1, 'Il libro è ___ Anna.', 'Das Buch gehört Anna.', 'di', ['da', 'in']],
+      [2, 'Vado al cinema ___ mia moglie.', 'Ich gehe mit meiner Frau ins Kino.', 'con', ['in', 'di']],
+      [2, 'Questo regalo è ___ te.', 'Dieses Geschenk ist für dich.', 'per', ['in', 'con'], 'Die Übersetzung verrät es: „für“ heißt „per“.'],
+      [3, 'Studio italiano ___ due anni.', 'Ich lerne seit zwei Jahren Italienisch.', 'da', ['di', 'in'], '„Seit“ heißt „da“, und das Verb steht im Präsens.'],
+      [3, 'Il treno parte ___ Bologna alle sei.', 'Der Zug fährt um sechs von Bologna ab.', 'da', ['di', 'in']],
+      [3, 'Vengo a Milano ___ treno.', 'Ich komme mit dem Zug nach Mailand.', 'in', ['con', 'di'], 'Bei Verkehrsmitteln steht „in“: in treno, in macchina.'],
+      [3, 'Vorrei un bicchiere ___ acqua.', 'Ich hätte gern ein Glas Wasser.', 'd\'', ['da', 'in'], '„Di“ wird vor einem Vokal oft zu „d\'“.'],
+      [4, 'Andiamo ___ piedi.', 'Wir gehen zu Fuß.', 'a', ['in', 'con'], 'Zu Fuß heißt „a piedi“.'],
+      [4, 'Stasera ceniamo ___ Paolo.', 'Heute Abend essen wir bei Paolo.', 'da', ['di', 'a'], '„Bei“ einer Person heißt „da“.'],
+    ] },
+  { id: 'art2', level: 3, title: 'Am, im, vom', it: 'al, nel, del, sul', group: 'Sätze bauen',
+    rule: 'Die kleinen Wörter a, da, di, in und su verschmelzen mit dem Artikel: a + il = al, di + il = del, in + la = nella, su + il = sul, da + il = dal.',
+    table: [['a + il', 'al mare'], ['a + la', 'alla stazione'], ['di + il', 'del giorno'], ['in + il', 'nel giardino'], ['in + la', 'nella borsa'], ['su + il', 'sul tavolo']],
+    items: [
+      [2, 'Andiamo ___ mare.', 'Wir fahren ans Meer.', 'al', ['alla', 'allo'], 'a + il = al'],
+      [2, 'Il bar è vicino ___ stazione.', 'Die Bar ist in der Nähe des Bahnhofs.', 'alla', ['al', 'allo'], 'a + la = alla'],
+      [2, 'Le chiavi sono ___ tavolo.', 'Die Schlüssel sind auf dem Tisch.', 'sul', ['sulla', 'sullo'], 'su + il = sul'],
+      [3, 'Il gatto dorme ___ giardino.', 'Die Katze schläft im Garten.', 'nel', ['nella', 'nello'], 'in + il = nel'],
+      [3, 'Il telefono è ___ borsa.', 'Das Telefon ist in der Tasche.', 'nella', ['nel', 'nello'], 'in + la = nella'],
+      [3, 'Qual è il piatto ___ giorno?', 'Was ist das Tagesgericht?', 'del', ['della', 'dello'], 'di + il = del'],
+      [3, 'Domani vado ___ medico.', 'Morgen gehe ich zum Arzt.', 'dal', ['dalla', 'nella'], 'Zu einer Person geht man „da“: da + il = dal'],
+      [3, 'Ceniamo ___ otto.', 'Wir essen um acht zu Abend.', 'alle', ['al', 'alla'], 'Bei der Uhrzeit steht „alle“: alle otto.'],
+      [4, 'Metto ___ zucchero nel caffè.', 'Ich gebe Zucker in den Kaffee.', 'dello', ['del', 'della'], 'di + lo = dello. So sagt man „etwas Zucker“.'],
+      [4, 'La camera ___ amici è libera.', 'Das Zimmer der Freunde ist frei.', 'degli', ['dei', 'delle'], 'di + gli = degli'],
+    ] },
+  { id: 'pos', level: 2, title: 'Mein, dein, unser', it: 'mio, tuo, suo, nostro', group: 'Grundlagen',
+    rule: 'Vor „mio, tuo, suo“ steht normalerweise der Artikel: il mio libro. Bei einem einzelnen Verwandten fällt er weg: mia madre. In der Mehrzahl kommt er wieder: i miei fratelli. „Suo“ heißt sein und ihr.',
+    table: [['mein', 'il mio, la mia, i miei, le mie'], ['dein', 'il tuo, la tua, i tuoi, le tue'], ['sein, ihr', 'il suo, la sua, i suoi, le sue'], ['unser', 'il nostro, la nostra']],
+    items: [
+      [1, '___ madre si chiama Anna.', 'Meine Mutter heißt Anna.', 'Mia', ['Mio', 'La mia'], 'Bei einem einzelnen Verwandten steht kein Artikel.'],
+      [1, 'Dov\'è il ___ libro?', 'Wo ist mein Buch?', 'mio', ['mia', 'miei']],
+      [2, 'La ___ casa è bella.', 'Dein Haus ist schön.', 'tua', ['tuo', 'tue']],
+      [2, '___ fratello abita a Torino.', 'Mein Bruder wohnt in Turin.', 'Mio', ['Il mio', 'Mia'], 'Bei einem einzelnen Verwandten steht kein Artikel.'],
+      [3, 'I ___ amici sono simpatici.', 'Meine Freunde sind nett.', 'miei', ['mie', 'mio']],
+      [3, 'Maria cerca la ___ borsa.', 'Maria sucht ihre Tasche.', 'sua', ['suo', 'sue'], '„Borsa“ ist weiblich, deshalb „sua“.'],
+      [3, 'Paolo ama la ___ macchina.', 'Paolo liebt sein Auto.', 'sua', ['suo', 'suoi'], 'Entscheidend ist das Hauptwort: „la macchina“ ist weiblich.'],
+      [3, 'Le ___ figlie vivono a Roma.', 'Unsere Töchter leben in Rom.', 'nostre', ['nostri', 'nostra']],
+      [4, '___ nipoti vengono domenica.', 'Meine Enkel kommen am Sonntag.', 'I miei', ['Mio', 'Miei'], 'In der Mehrzahl steht der Artikel auch bei Verwandten.'],
+    ] },
+  { id: 'pia', level: 2, title: 'Mögen und gefallen', it: 'mi piace, mi piacciono', group: 'Sätze bauen',
+    rule: '„Mi piace“ heißt wörtlich „mir gefällt“. Bei einer Sache oder einem Verb steht „piace“, bei mehreren Sachen „piacciono“: Mi piace il mare. Mi piacciono i fiori.',
+    table: [['mir', 'mi piace'], ['dir', 'ti piace'], ['ihm, ihr, Ihnen', 'gli, le, Le piace'], ['uns', 'ci piace'], ['euch', 'vi piace']],
+    items: [
+      [1, 'Mi ___ il gelato.', 'Ich mag Eis.', 'piace', ['piacciono', 'piaccio']],
+      [1, 'Mi ___ i fiori.', 'Ich mag Blumen.', 'piacciono', ['piace', 'piaci']],
+      [2, 'Ti ___ viaggiare?', 'Reist du gern?', 'piace', ['piacciono', 'piaci'], 'Vor einem Verb steht immer „piace“.'],
+      [2, '___ piace la musica?', 'Magst du Musik?', 'Ti', ['Tu', 'Tua'], 'Wörtlich: Gefällt dir die Musik?'],
+      [2, 'Non mi ___ le olive.', 'Ich mag keine Oliven.', 'piacciono', ['piace', 'piaccio']],
+      [3, '___ piace questo vino.', 'Uns schmeckt dieser Wein.', 'Ci', ['Noi', 'Nostro']],
+      [3, 'Signora, Le ___ Venezia?', 'Gefällt Ihnen Venedig, meine Dame?', 'piace', ['piacciono', 'piaci']],
+      [3, 'A Marco ___ i film italiani.', 'Marco mag italienische Filme.', 'piacciono', ['piace', 'piaccio']],
+      [4, 'A mia moglie ___ cantare e ballare.', 'Meine Frau singt und tanzt gern.', 'piace', ['piacciono', 'piaccio'], 'Auch bei zwei Verben steht „piace“.'],
+    ] },
+  { id: 'rif', level: 3, title: 'Sich waschen, sich freuen', it: 'mi alzo, ti svegli, si chiama', group: 'Verben',
+    rule: 'Das kleine Wort steht vor dem Verb: mi, ti, si, ci, vi, si. Beispiel: mi alzo (ich stehe auf), ti alzi, si alza, ci alziamo, vi alzate, si alzano.',
+    table: [['io', 'mi alzo'], ['tu', 'ti alzi'], ['lui / lei', 'si alza'], ['noi', 'ci alziamo'], ['voi', 'vi alzate'], ['loro', 'si alzano']],
+    items: [
+      [2, 'Io ___ chiamo Peter.', 'Ich heiße Peter.', 'mi', ['ti', 'si']],
+      [2, 'Come ___ chiama, signora?', 'Wie heißen Sie, meine Dame?', 'si', ['ti', 'mi']],
+      [2, 'Tu ___ svegli presto?', 'Wachst du früh auf?', 'ti', ['si', 'mi']],
+      [3, 'Noi ___ alziamo alle sette.', 'Wir stehen um sieben auf.', 'ci', ['vi', 'si']],
+      [3, 'I bambini ___ lavano le mani.', 'Die Kinder waschen sich die Hände.', 'si', ['ci', 'vi']],
+      [3, 'La domenica ___ riposiamo.', 'Sonntags ruhen wir uns aus.', 'ci', ['vi', 'mi']],
+      [4, 'Voi ___ divertite in vacanza?', 'Amüsiert ihr euch im Urlaub?', 'vi', ['ci', 'si']],
+      [4, 'Anna si ___ alle sei.', 'Anna steht um sechs auf.', 'alza', ['alzo', 'alzi'], '', 'alzarsi'],
+      [4, 'Mi ___ una giacca pesante.', 'Ich ziehe eine warme Jacke an.', 'metto', ['mette', 'metti'], '', 'mettersi'],
+    ] },
+  { id: 'pas', level: 4, title: 'Vergangenheit', it: 'ho mangiato, sono andato', group: 'Verben',
+    rule: 'Die Vergangenheit besteht aus „avere“ oder „essere“ und einer festen Form: mangiare wird zu mangiato, vendere zu venduto, dormire zu dormito. Bei Bewegung steht meistens „essere“, und die Endung passt sich an: Maria è andata.',
+    table: [['-are', 'mangiato'], ['-ere', 'venduto'], ['-ire', 'dormito'], ['fare', 'fatto'], ['prendere', 'preso'], ['vedere', 'visto']],
+    items: [
+      [3, 'Ieri ho ___ la pizza.', 'Gestern habe ich Pizza gegessen.', 'mangiato', ['mangiare', 'mangio'], '', 'mangiare'],
+      [3, 'Noi ___ comprato il pane.', 'Wir haben Brot gekauft.', 'abbiamo', ['siamo', 'avete']],
+      [3, 'Stanotte ho ___ bene.', 'Heute Nacht habe ich gut geschlafen.', 'dormito', ['dormire', 'dormo'], '', 'dormire'],
+      [4, 'Marco ___ andato a Napoli.', 'Marco ist nach Neapel gefahren.', 'è', ['ha', 'sono'], 'Bei „andare“ steht „essere“.'],
+      [4, 'Maria è ___ a casa.', 'Maria ist nach Hause gegangen.', 'andata', ['andato', 'andate'], 'Mit „essere“ passt sich die Endung an: Maria ist weiblich.', 'andare'],
+      [4, 'Che cosa hai ___ ieri?', 'Was hast du gestern gemacht?', 'fatto', ['fare', 'fai'], '„Fare“ hat eine besondere Form: fatto.', 'fare'],
+      [4, 'Abbiamo ___ un bel film.', 'Wir haben einen schönen Film gesehen.', 'visto', ['vedere', 'vediamo'], '„Vedere“ hat eine besondere Form: visto.', 'vedere'],
+      [5, 'Gli amici sono ___ tardi.', 'Die Freunde sind spät angekommen.', 'arrivati', ['arrivato', 'arrivate'], 'Mit „essere“ passt sich die Endung an: gli amici, arrivati.', 'arrivare'],
+      [5, 'Ho ___ il treno delle nove.', 'Ich habe den Zug um neun Uhr genommen.', 'preso', ['prendere', 'prendo'], '„Prendere“ hat eine besondere Form: preso.', 'prendere'],
+      [5, 'Le ragazze sono ___ al mare.', 'Die Mädchen sind ans Meer gefahren.', 'andate', ['andati', 'andata'], 'Mehrere Frauen, deshalb die Endung -e.', 'andare'],
+      [5, 'Ieri sera non ___ uscito.', 'Gestern Abend bin ich nicht ausgegangen.', 'sono', ['ho', 'è'], 'Bei „uscire“ steht „essere“.'],
+    ] },
+];
+
+const story = (title, it, de, ...questions) => ({ title, it, de, questions: questions.map(([q, ans, ...wrong]) => ({ q, opts: [ans, ...wrong], ans: 0 })) });
+const theme = (id, emoji, title, summary, vocab, extra = {}) => ({ id: 'b-' + id, builtin: true, emoji, title, summary, vocab, grammar: [], pool: [], ...extra });
+
+// Weitere Wortschatzthemen zusätzlich zu den vier Grundlagen in data.js.
+const THEMES = [
+  theme('ristorante', '🍽️', 'Im Restaurant', 'Reservieren, bestellen und bezahlen.', [
+    V('il cameriere', 'der Kellner', '🤵', 'Il cameriere porta il vino.', 'Der Kellner bringt den Wein.'),
+    V('il menù', 'die Speisekarte', '📖', 'Vorrei il menù, per favore.', 'Ich hätte gern die Speisekarte, bitte.'),
+    V('il conto', 'die Rechnung', '🧾', 'Il conto, per favore!', 'Die Rechnung, bitte!'),
+    V('la forchetta', 'die Gabel', '🍴', 'Manca una forchetta.', 'Es fehlt eine Gabel.'),
+    V('il coltello', 'das Messer', '🔪', 'Il coltello non taglia bene.', 'Das Messer schneidet nicht gut.'),
+    V('il cucchiaio', 'der Löffel', '🥄', 'Mangio la zuppa con il cucchiaio.', 'Ich esse die Suppe mit dem Löffel.'),
+    V('il bicchiere', 'das Glas', '🥛', 'Un bicchiere di vino bianco, grazie.', 'Ein Glas Weißwein, danke.'),
+    V('il piatto', 'der Teller / das Gericht', '🍛', 'Questo piatto è delizioso.', 'Dieses Gericht ist köstlich.'),
+    V('l\'antipasto', 'die Vorspeise', '🥗', 'Prendiamo un antipasto misto.', 'Wir nehmen eine gemischte Vorspeise.'),
+    V('il dolce', 'die Nachspeise', '🍰', 'Il dolce della casa è il tiramisù.', 'Die Nachspeise des Hauses ist das Tiramisu.'),
+    V('il sale', 'das Salz', '🧂', 'Mi passa il sale, per favore?', 'Reichen Sie mir bitte das Salz?'),
+    V('prenotare', 'reservieren', '📞', 'Vorrei prenotare un tavolo per due.', 'Ich möchte einen Tisch für zwei reservieren.'),
+  ], {
+    stories: [story('Una cena a Verona', 'Peter e Maria sono a Verona. Stasera cenano in un piccolo ristorante. Il cameriere porta il menù. Maria prende il pesce e Peter prende la pasta. Bevono un bicchiere di vino bianco. Alla fine Peter chiede il conto.', 'Peter und Maria sind in Verona. Heute Abend essen sie in einem kleinen Restaurant. Der Kellner bringt die Speisekarte. Maria nimmt den Fisch und Peter nimmt die Nudeln. Sie trinken ein Glas Weißwein. Am Ende bittet Peter um die Rechnung.',
+      ['Was isst Maria?', 'Fisch', 'Nudeln', 'Fleisch'], ['Was trinken die beiden?', 'Weißwein', 'Rotwein', 'Wasser'], ['Wer bittet um die Rechnung?', 'Peter', 'Maria', 'der Kellner'])],
+    culture: { title: 'Il coperto', it: 'In molti ristoranti italiani c\'è il coperto. È un piccolo prezzo per il pane e per il tavolo. Il coperto è scritto nel menù.', de: 'In vielen italienischen Restaurants gibt es das „coperto“. Das ist ein kleiner Betrag für das Brot und das Gedeck. Das „coperto“ steht in der Speisekarte.' },
+  }),
+  theme('giorni', '🗓️', 'Tage und Zeiten', 'Heute, morgen und die Zeiten des Tages.', [
+    V('oggi', 'heute', '📅', 'Oggi è una bella giornata.', 'Heute ist ein schöner Tag.'),
+    V('domani', 'morgen', '➡️', 'Ci vediamo domani!', 'Wir sehen uns morgen!'),
+    V('ieri', 'gestern', '⬅️', 'Ieri siamo andati al lago.', 'Gestern sind wir an den See gefahren.'),
+    V('la mattina', 'der Morgen', '🌅', 'La mattina bevo un caffè.', 'Morgens trinke ich einen Kaffee.'),
+    V('il pomeriggio', 'der Nachmittag', '🌤️', 'Nel pomeriggio faccio una passeggiata.', 'Am Nachmittag mache ich einen Spaziergang.'),
+    V('la sera', 'der Abend', '🌇', 'La sera guardiamo la televisione.', 'Abends sehen wir fern.'),
+    V('la notte', 'die Nacht', '🌙', 'La notte è tranquilla.', 'Die Nacht ist ruhig.'),
+    V('la settimana', 'die Woche', '🗓️', 'Una volta alla settimana studio italiano.', 'Einmal in der Woche lerne ich Italienisch.'),
+    V('il mese', 'der Monat', '📆', 'Resto in Italia un mese.', 'Ich bleibe einen Monat in Italien.'),
+    V('l\'anno', 'das Jahr', '🎆', 'Buon anno a tutti!', 'Allen ein gutes neues Jahr!'),
+    V('lunedì', 'Montag', '1️⃣', 'Lunedì vado dal medico.', 'Am Montag gehe ich zum Arzt.'),
+    V('domenica', 'Sonntag', '⛪', 'Domenica mangiamo insieme.', 'Am Sonntag essen wir zusammen.'),
+  ], {
+    stories: [story('La giornata di Carla', 'Carla si alza alle sette. La mattina beve un caffè e legge il giornale. A mezzogiorno mangia un\'insalata. Nel pomeriggio va al mercato con un\'amica. La sera telefona a suo figlio. Alle undici va a letto.', 'Carla steht um sieben auf. Morgens trinkt sie einen Kaffee und liest die Zeitung. Mittags isst sie einen Salat. Am Nachmittag geht sie mit einer Freundin auf den Markt. Abends ruft sie ihren Sohn an. Um elf geht sie ins Bett.',
+      ['Wann steht Carla auf?', 'um sieben', 'um acht', 'um elf'], ['Mit wem geht sie auf den Markt?', 'mit einer Freundin', 'mit ihrem Sohn', 'allein'], ['Was macht sie abends?', 'Sie ruft ihren Sohn an.', 'Sie liest die Zeitung.', 'Sie isst einen Salat.'])],
+  }),
+  theme('numeri', '🔢', 'Zahlen', 'Zahlen für Preise, Uhrzeiten und Alter.', [
+    V('due', 'zwei', '2️⃣', 'Vorrei due biglietti.', 'Ich hätte gern zwei Fahrkarten.'),
+    V('tre', 'drei', '3️⃣', 'Restiamo tre giorni.', 'Wir bleiben drei Tage.'),
+    V('quattro', 'vier', '4️⃣', 'Siamo in quattro.', 'Wir sind zu viert.'),
+    V('cinque', 'fünf', '5️⃣', 'Il bar chiude alle cinque.', 'Die Bar schließt um fünf.'),
+    V('sette', 'sieben', '7️⃣', 'La settimana ha sette giorni.', 'Die Woche hat sieben Tage.'),
+    V('otto', 'acht', '8️⃣', 'Ceniamo alle otto.', 'Wir essen um acht zu Abend.'),
+    V('dieci', 'zehn', '🔟', 'Costa dieci euro.', 'Es kostet zehn Euro.'),
+    V('dodici', 'zwölf', '🕛', 'Un anno ha dodici mesi.', 'Ein Jahr hat zwölf Monate.'),
+    V('venti', 'zwanzig', '💶', 'Il treno arriva tra venti minuti.', 'Der Zug kommt in zwanzig Minuten an.'),
+    V('cinquanta', 'fünfzig', '💵', 'Il pranzo costa cinquanta euro.', 'Das Mittagessen kostet fünfzig Euro.'),
+    V('cento', 'hundert', '💯', 'Mia zia ha cento anni.', 'Meine Tante ist hundert Jahre alt.'),
+    V('mille', 'tausend', '✨', 'Grazie mille!', 'Tausend Dank!'),
+  ]),
+  theme('casa', '🏡', 'Haus und Wohnung', 'Zimmer, Möbel und Dinge im Haus.', [
+    V('la casa', 'das Haus', '🏠', 'La casa ha un piccolo giardino.', 'Das Haus hat einen kleinen Garten.'),
+    V('la cucina', 'die Küche', '🍳', 'Mangiamo in cucina.', 'Wir essen in der Küche.'),
+    V('la camera', 'das Zimmer', '🛏️', 'La camera è tranquilla.', 'Das Zimmer ist ruhig.'),
+    V('il bagno', 'das Badezimmer', '🛁', 'Dov\'è il bagno, per favore?', 'Wo ist bitte das Badezimmer?'),
+    V('il giardino', 'der Garten', '🌳', 'I bambini giocano in giardino.', 'Die Kinder spielen im Garten.'),
+    V('la finestra', 'das Fenster', '🪟', 'Apro la finestra.', 'Ich öffne das Fenster.'),
+    V('la porta', 'die Tür', '🚪', 'La porta è aperta.', 'Die Tür ist offen.'),
+    V('il tavolo', 'der Tisch', '🍽️', 'Il tavolo è troppo piccolo.', 'Der Tisch ist zu klein.'),
+    V('la sedia', 'der Stuhl', '🪑', 'Questa sedia è comoda.', 'Dieser Stuhl ist bequem.'),
+    V('il letto', 'das Bett', '🛌', 'Vado a letto presto.', 'Ich gehe früh ins Bett.'),
+    V('la chiave', 'der Schlüssel', '🔑', 'Non trovo la chiave.', 'Ich finde den Schlüssel nicht.'),
+    V('la lampada', 'die Lampe', '💡', 'Accendo la lampada.', 'Ich schalte die Lampe ein.'),
+  ], {
+    stories: [story('La chiave', 'Franco è davanti alla porta. Cerca la chiave, ma non la trova. La chiave non è nella giacca e non è nella borsa. Poi sua moglie apre la finestra. «Franco, la chiave è in cucina!» Franco ride ed entra in casa.', 'Franco steht vor der Tür. Er sucht den Schlüssel, aber er findet ihn nicht. Der Schlüssel ist nicht in der Jacke und nicht in der Tasche. Dann öffnet seine Frau das Fenster. „Franco, der Schlüssel ist in der Küche!“ Franco lacht und geht ins Haus.',
+      ['Was sucht Franco?', 'den Schlüssel', 'die Jacke', 'die Tasche'], ['Wo ist der Schlüssel?', 'in der Küche', 'in der Jacke', 'im Garten'], ['Wer hilft ihm?', 'seine Frau', 'ein Nachbar', 'sein Sohn'])],
+  }),
+  theme('salute', '🩺', 'Körper und Gesundheit', 'Beim Arzt und in der Apotheke.', [
+    V('la testa', 'der Kopf', '🤕', 'Mi fa male la testa.', 'Mir tut der Kopf weh.'),
+    V('la mano', 'die Hand', '✋', 'Mi dai la mano?', 'Gibst du mir die Hand?'),
+    V('il piede', 'der Fuß', '🦶', 'Il piede è gonfio.', 'Der Fuß ist geschwollen.'),
+    V('la schiena', 'der Rücken', '🧍', 'Ho mal di schiena.', 'Ich habe Rückenschmerzen.'),
+    V('l\'occhio', 'das Auge', '👁️', 'L\'occhio destro è rosso.', 'Das rechte Auge ist rot.'),
+    V('il ginocchio', 'das Knie', '🦵', 'Il ginocchio mi fa male.', 'Das Knie tut mir weh.'),
+    V('lo stomaco', 'der Magen', '😖', 'Lo stomaco è vuoto.', 'Der Magen ist leer.'),
+    V('il medico', 'der Arzt', '👨‍⚕️', 'Il medico arriva subito.', 'Der Arzt kommt sofort.'),
+    V('la farmacia', 'die Apotheke', '💊', 'C\'è una farmacia qui vicino?', 'Gibt es hier in der Nähe eine Apotheke?'),
+    V('la medicina', 'das Medikament', '🧪', 'Prendo la medicina dopo cena.', 'Ich nehme das Medikament nach dem Abendessen.'),
+    V('la febbre', 'das Fieber', '🌡️', 'Mio marito ha la febbre.', 'Mein Mann hat Fieber.'),
+    V('la salute', 'die Gesundheit', '💚', 'La salute è importante.', 'Die Gesundheit ist wichtig.'),
+  ], {
+    stories: [story('In farmacia', 'Helga è in vacanza a Rimini. Oggi ha mal di testa. Va in farmacia e dice: «Buongiorno, mi fa male la testa.» La farmacista chiede: «Ha anche la febbre?» «No, per fortuna no.» Helga compra una medicina e beve molta acqua. La sera sta bene.', 'Helga ist im Urlaub in Rimini. Heute hat sie Kopfschmerzen. Sie geht in die Apotheke und sagt: „Guten Tag, mir tut der Kopf weh.“ Die Apothekerin fragt: „Haben Sie auch Fieber?“ „Nein, zum Glück nicht.“ Helga kauft ein Medikament und trinkt viel Wasser. Am Abend geht es ihr gut.',
+      ['Was tut Helga weh?', 'der Kopf', 'der Fuß', 'der Rücken'], ['Hat sie Fieber?', 'nein', 'ja'], ['Wie geht es ihr am Abend?', 'gut', 'schlecht', 'Sie ist beim Arzt.'])],
+  }),
+  theme('vestiti', '👗', 'Kleidung und Farben', 'Beschreiben, was man trägt.', [
+    V('la giacca', 'die Jacke', '🧥', 'La giacca è elegante.', 'Die Jacke ist elegant.'),
+    V('la camicia', 'das Hemd', '👔', 'Porto una camicia bianca.', 'Ich trage ein weißes Hemd.'),
+    V('i pantaloni', 'die Hose', '👖', 'I pantaloni sono troppo lunghi.', 'Die Hose ist zu lang.'),
+    V('la gonna', 'der Rock', '👗', 'La gonna costa poco.', 'Der Rock kostet wenig.'),
+    V('le scarpe', 'die Schuhe', '👞', 'Le scarpe sono comode.', 'Die Schuhe sind bequem.'),
+    V('il cappello', 'der Hut', '👒', 'Metto il cappello al sole.', 'In der Sonne setze ich den Hut auf.'),
+    V('gli occhiali', 'die Brille', '👓', 'Non trovo gli occhiali.', 'Ich finde die Brille nicht.'),
+    V('rosso', 'rot', '🔴', 'Il pomodoro è rosso.', 'Die Tomate ist rot.'),
+    V('verde', 'grün', '🟢', 'L\'albero è verde.', 'Der Baum ist grün.'),
+    V('azzurro', 'hellblau', '🔵', 'Il cielo è azzurro.', 'Der Himmel ist blau.'),
+    V('bianco', 'weiß', '⚪', 'Il gatto bianco dorme.', 'Die weiße Katze schläft.'),
+    V('nero', 'schwarz', '⚫', 'Il caffè nero è forte.', 'Der schwarze Kaffee ist stark.'),
+  ]),
+  theme('negozi', '🛍️', 'Einkaufen', 'Nach Preisen und Größen fragen.', [
+    V('il negozio', 'das Geschäft', '🏪', 'Il negozio apre alle nove.', 'Das Geschäft öffnet um neun.'),
+    V('il prezzo', 'der Preis', '🏷️', 'Il prezzo è buono.', 'Der Preis ist gut.'),
+    V('lo sconto', 'der Rabatt', '💸', 'Oggi c\'è uno sconto.', 'Heute gibt es einen Rabatt.'),
+    V('la borsa', 'die Tasche', '👜', 'La borsa è di pelle.', 'Die Tasche ist aus Leder.'),
+    V('i soldi', 'das Geld', '💶', 'Non ho i soldi con me.', 'Ich habe das Geld nicht dabei.'),
+    V('la cassa', 'die Kasse', '🛒', 'Si paga alla cassa.', 'Man bezahlt an der Kasse.'),
+    V('lo scontrino', 'der Kassenzettel', '🧾', 'Ecco lo scontrino.', 'Hier ist der Kassenzettel.'),
+    V('la taglia', 'die Kleidergröße', '📏', 'Che taglia porta?', 'Welche Größe tragen Sie?'),
+    V('caro', 'teuer', '💎', 'Il vestito è caro.', 'Das Kleid ist teuer.'),
+    V('economico', 'günstig', '🪙', 'Questo albergo è economico.', 'Dieses Hotel ist günstig.'),
+    V('aperto', 'geöffnet', '🔓', 'Il museo è aperto.', 'Das Museum ist geöffnet.'),
+    V('chiuso', 'geschlossen', '🔒', 'Il bar è chiuso.', 'Die Bar ist geschlossen.'),
+  ], {
+    stories: [story('Una giacca per Hans', 'Hans e Rosa entrano in un negozio. Hans cerca una giacca blu. La prima giacca è troppo piccola. La seconda è bella, ma cara. La commessa dice: «Oggi c\'è uno sconto!» Hans è contento e paga alla cassa.', 'Hans und Rosa gehen in ein Geschäft. Hans sucht eine blaue Jacke. Die erste Jacke ist zu klein. Die zweite ist schön, aber teuer. Die Verkäuferin sagt: „Heute gibt es einen Rabatt!“ Hans freut sich und bezahlt an der Kasse.',
+      ['Was sucht Hans?', 'eine Jacke', 'eine Hose', 'einen Hut'], ['Wie ist die erste Jacke?', 'zu klein', 'zu teuer', 'zu lang'], ['Warum freut sich Hans?', 'Es gibt einen Rabatt.', 'Das Geschäft schließt.', 'Rosa bezahlt.'])],
+  }),
+  theme('citta', '🧭', 'Nach dem Weg fragen', 'Sich in einer Stadt zurechtfinden.', [
+    V('a destra', 'nach rechts', '➡️', 'Al semaforo giri a destra.', 'Biegen Sie an der Ampel nach rechts ab.'),
+    V('a sinistra', 'nach links', '⬅️', 'Il museo è a sinistra.', 'Das Museum ist links.'),
+    V('dritto', 'geradeaus', '⬆️', 'Vada sempre dritto.', 'Gehen Sie immer geradeaus.'),
+    V('vicino', 'nah', '📍', 'L\'albergo è molto vicino.', 'Das Hotel ist ganz in der Nähe.'),
+    V('lontano', 'weit weg', '🔭', 'Il mare è lontano.', 'Das Meer ist weit weg.'),
+    V('l\'angolo', 'die Ecke', '📐', 'La banca è all\'angolo.', 'Die Bank ist an der Ecke.'),
+    V('il semaforo', 'die Ampel', '🚦', 'Il semaforo è verde.', 'Die Ampel ist grün.'),
+    V('il ponte', 'die Brücke', '🌉', 'Il ponte è molto vecchio.', 'Die Brücke ist sehr alt.'),
+    V('la fermata', 'die Haltestelle', '🚏', 'La fermata è davanti alla chiesa.', 'Die Haltestelle ist vor der Kirche.'),
+    V('l\'autobus', 'der Bus', '🚌', 'L\'autobus arriva tra poco.', 'Der Bus kommt gleich.'),
+    V('la mappa', 'der Stadtplan', '🗺️', 'Ha una mappa della città?', 'Haben Sie einen Stadtplan?'),
+    V('l\'uscita', 'der Ausgang', '🚪', 'Scusi, dov\'è l\'uscita?', 'Entschuldigung, wo ist der Ausgang?'),
+  ], {
+    stories: [story('Dov\'è il museo?', 'Una turista chiede: «Scusi, dov\'è il museo?» Un signore risponde: «Vada sempre dritto fino al ponte. Poi giri a sinistra. Il museo è accanto alla chiesa.» «È lontano?» «No, cinque minuti a piedi.» «Grazie mille!»', 'Eine Touristin fragt: „Entschuldigung, wo ist das Museum?“ Ein Herr antwortet: „Gehen Sie immer geradeaus bis zur Brücke. Dann biegen Sie nach links ab. Das Museum ist neben der Kirche.“ „Ist es weit?“ „Nein, fünf Minuten zu Fuß.“ „Vielen Dank!“',
+      ['Wohin möchte die Touristin?', 'ins Museum', 'in die Kirche', 'zum Bahnhof'], ['Wohin muss sie an der Brücke?', 'nach links', 'nach rechts', 'geradeaus'], ['Wie lange dauert der Weg?', 'fünf Minuten', 'fünfzehn Minuten', 'eine Stunde'])],
+  }),
+  theme('tempo', '⛅', 'Wetter und Jahreszeiten', 'Über das Wetter plaudern.', [
+    V('il sole', 'die Sonne', '☀️', 'Oggi c\'è il sole.', 'Heute scheint die Sonne.'),
+    V('la pioggia', 'der Regen', '🌧️', 'La pioggia non finisce più.', 'Der Regen hört nicht mehr auf.'),
+    V('il vento', 'der Wind', '💨', 'Il vento è forte.', 'Der Wind ist stark.'),
+    V('la neve', 'der Schnee', '❄️', 'In montagna c\'è la neve.', 'In den Bergen liegt Schnee.'),
+    V('caldo', 'warm', '🥵', 'Ad agosto fa caldo.', 'Im August ist es warm.'),
+    V('freddo', 'kalt', '🥶', 'A gennaio fa freddo.', 'Im Januar ist es kalt.'),
+    V('la primavera', 'der Frühling', '🌸', 'La primavera è la mia stagione preferita.', 'Der Frühling ist meine liebste Jahreszeit.'),
+    V('l\'estate', 'der Sommer', '🏖️', 'L\'estate è molto calda.', 'Der Sommer ist sehr heiß.'),
+    V('l\'autunno', 'der Herbst', '🍂', 'L\'autunno porta il vino nuovo.', 'Der Herbst bringt den neuen Wein.'),
+    V('l\'inverno', 'der Winter', '⛄', 'L\'inverno è lungo.', 'Der Winter ist lang.'),
+    V('il cielo', 'der Himmel', '🌌', 'Il cielo è sereno.', 'Der Himmel ist klar.'),
+    V('l\'ombrello', 'der Regenschirm', '☂️', 'Prendi l\'ombrello!', 'Nimm den Regenschirm!'),
+  ]),
+  theme('natura', '🌿', 'Natur und Tiere', 'Draußen im Garten, am See und in den Bergen.', [
+    V('l\'albero', 'der Baum', '🌳', 'L\'albero è molto alto.', 'Der Baum ist sehr hoch.'),
+    V('il fiore', 'die Blume', '🌼', 'Il fiore è giallo.', 'Die Blume ist gelb.'),
+    V('il lago', 'der See', '🏞️', 'Il lago è tranquillo.', 'Der See ist ruhig.'),
+    V('la montagna', 'der Berg', '⛰️', 'La montagna è alta.', 'Der Berg ist hoch.'),
+    V('il bosco', 'der Wald', '🌲', 'Camminiamo nel bosco.', 'Wir wandern im Wald.'),
+    V('il fiume', 'der Fluss', '🏞️', 'Il fiume passa per la città.', 'Der Fluss fließt durch die Stadt.'),
+    V('l\'uccello', 'der Vogel', '🐦', 'L\'uccello canta.', 'Der Vogel singt.'),
+    V('il cane', 'der Hund', '🐕', 'Il cane gioca in giardino.', 'Der Hund spielt im Garten.'),
+    V('il gatto', 'die Katze', '🐈', 'Il gatto beve il latte.', 'Die Katze trinkt die Milch.'),
+    V('l\'isola', 'die Insel', '🏝️', 'La Sicilia è un\'isola.', 'Sizilien ist eine Insel.'),
+    V('la campagna', 'das Land (Gegend)', '🌾', 'Viviamo in campagna.', 'Wir leben auf dem Land.'),
+    V('la luna', 'der Mond', '🌕', 'La luna è piena.', 'Der Mond ist voll.'),
+  ]),
+  theme('hobby', '🎭', 'Freizeit', 'Was man gern tut.', [
+    V('il libro', 'das Buch', '📕', 'Leggo un libro giallo.', 'Ich lese einen Krimi.'),
+    V('la musica', 'die Musik', '🎶', 'Ascolto la musica classica.', 'Ich höre klassische Musik.'),
+    V('la passeggiata', 'der Spaziergang', '🚶', 'Facciamo una passeggiata.', 'Wir machen einen Spaziergang.'),
+    V('la bicicletta', 'das Fahrrad', '🚲', 'Vado in bicicletta ogni giorno.', 'Ich fahre jeden Tag Fahrrad.'),
+    V('il cinema', 'das Kino', '🎬', 'Stasera andiamo al cinema.', 'Heute Abend gehen wir ins Kino.'),
+    V('il viaggio', 'die Reise', '🧳', 'Il viaggio dura tre ore.', 'Die Reise dauert drei Stunden.'),
+    V('nuotare', 'schwimmen', '🏊', 'Mi piace nuotare nel lago.', 'Ich schwimme gern im See.'),
+    V('leggere', 'lesen', '📖', 'La sera mi piace leggere.', 'Abends lese ich gern.'),
+    V('cucinare', 'kochen', '👩‍🍳', 'Oggi voglio cucinare io.', 'Heute will ich kochen.'),
+    V('viaggiare', 'reisen', '✈️', 'Amiamo viaggiare in Italia.', 'Wir lieben es, in Italien zu reisen.'),
+    V('ballare', 'tanzen', '💃', 'Vuoi ballare con me?', 'Willst du mit mir tanzen?'),
+    V('cantare', 'singen', '🎤', 'Mio nonno ama cantare.', 'Mein Großvater singt gern.'),
+  ]),
+  theme('verbi', '🏃', 'Verben für jeden Tag', 'Was man täglich tut.', [
+    V('lavorare', 'arbeiten', '💼', 'Domani devo lavorare.', 'Morgen muss ich arbeiten.'),
+    V('comprare', 'kaufen', '🛒', 'Devo comprare il pane.', 'Ich muss Brot kaufen.'),
+    V('pagare', 'bezahlen', '💳', 'Posso pagare con la carta?', 'Kann ich mit Karte bezahlen?'),
+    V('aspettare', 'warten', '⏳', 'Può aspettare un momento?', 'Können Sie einen Moment warten?'),
+    V('telefonare', 'telefonieren', '📞', 'Devo telefonare a mia figlia.', 'Ich muss mit meiner Tochter telefonieren.'),
+    V('dormire', 'schlafen', '😴', 'Voglio dormire otto ore.', 'Ich will acht Stunden schlafen.'),
+    V('mangiare', 'essen', '🍽️', 'Cosa vuoi mangiare?', 'Was willst du essen?'),
+    V('bere', 'trinken', '🥤', 'Vorrei bere qualcosa.', 'Ich möchte etwas trinken.'),
+    V('aprire', 'öffnen', '📬', 'Può aprire la finestra?', 'Können Sie das Fenster öffnen?'),
+    V('chiudere', 'schließen', '🚪', 'Devi chiudere la porta.', 'Du musst die Tür schließen.'),
+    V('capire', 'verstehen', '💡', 'Non riesco a capire tutto.', 'Ich kann nicht alles verstehen.'),
+    V('imparare', 'lernen', '🎓', 'Voglio imparare l\'italiano.', 'Ich will Italienisch lernen.'),
+  ]),
+];
+
 // ---- store.js ----
 // Speicherung auf dem Gerät (localStorage). Es werden keine Daten an einen eigenen Server gesendet.
 
-const KEY = 'parla.v1';
+// Die Testseite (test.html) nutzt einen eigenen Speicher, damit sie echte Lernstände nicht verändert.
+const KEY = window.PARLA_KEY || 'parla.v1';
+const BUILTIN = [...STARTER, ...THEMES];
 
 const defaults = () => ({
   v: 1, profiles: [], current: null, units: [],
@@ -367,14 +868,24 @@ const newProfile = (name, avatar) => ({
   name, avatar, xp: 0, streak: 0, best: 0, lastDay: null, days: {},
   level: 1.6, auto: true, items: {}, done: {}, badges: [],
   sessions: 0, answers: 0, correct: 0, perfect: 0, memory: 0,
-  prefs: { font: 1, rate: 0.85, goal: 50, len: 10, sound: true, speakEx: true },
+  placed: false, pace: 28, presets: [], read: {}, resume: null,
+  prefs: { font: 1, rate: 0.85, goal: 50, min: 10, sound: true, speakEx: true },
 });
+// Ergänzt bei älteren Profilen die Felder, die erst später dazugekommen sind.
+const upgrade = p => {
+  const d = newProfile('', '');
+  if (p.placed === undefined) p.placed = p.answers > 0;
+  if (p.prefs.min === undefined) p.prefs.min = p.prefs.len <= 6 ? 5 : p.prefs.len >= 14 ? 15 : 10;
+  for (const k of ['pace', 'presets', 'read', 'resume']) if (p[k] === undefined) p[k] = d[k];
+  return p;
+};
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw), d = defaults();
+      (s.profiles || []).forEach(upgrade);
       return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) } };
     }
   } catch (e) { console.warn('Laden fehlgeschlagen', e); }
@@ -391,12 +902,14 @@ function save() {
 function replaceState(obj) {
   const d = defaults();
   Object.keys(state).forEach(k => delete state[k]);
+  (obj.profiles || []).forEach(upgrade);
   Object.assign(state, d, obj, { settings: { ...d.settings, ...(obj.settings || {}) } });
   save();
 }
 
 const profile = () => state.profiles.find(p => p.id === state.current) || null;
-const allUnits = () => [...state.units, ...STARTER];
+const allUnits = () => [...state.units, ...BUILTIN];
+const themes = () => BUILTIN;
 const unitById = id => allUnits().find(u => u.id === id);
 
 function dayKey(d = new Date()) {
@@ -492,8 +1005,10 @@ const orderable = s => { const n = tokens(s || '').length; return n >= 3 && n <=
 function clozeFrom(w, all, typed) {
   const b = bare(w.it);
   if (!w.ex_it || b.length < 2) return null;
-  const idx = w.ex_it.toLowerCase().indexOf(b.toLowerCase());
-  if (idx < 0) return null;
+  // Nur ganze Wörter ersetzen, damit zum Beispiel „tre“ nicht in „treno“ gefunden wird.
+  const m = new RegExp('(^|[\\s\'’«„(])' + b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[\\s.,!?;:»“)])', 'i').exec(w.ex_it);
+  if (!m) return null;
+  const idx = m.index + m[1].length;
   const found = w.ex_it.slice(idx, idx + b.length);
   const sent = w.ex_it.slice(0, idx) + '___' + w.ex_it.slice(idx + b.length);
   const cap = found[0] !== found[0].toLowerCase();
@@ -524,13 +1039,25 @@ function wordExercise(w, eff, all, prefs, forced) {
   const order = () => (orderable(w.ex_it) ? orderFrom(w.ex_it, w.ex_de, [w.id], eff, all) : null);
 
   let kinds;
-  if (forced) kinds = [forced];
+  if (forced) kinds = [].concat(forced);
   else if (eff < 2) kinds = ['itde', 'listen', 'itde'];
-  else if (eff < 3) kinds = ['deit', 'listen', 'cloze', 'itde'];
-  else if (eff < 4) kinds = ['cloze', 'order', 'type', 'deit', 'listen'];
+  else if (eff < 3) kinds = ['deit', 'listen', 'cloze', 'itde', 'letters'];
+  else if (eff < 4) kinds = ['cloze', 'order', 'type', 'deit', 'listen', 'letters'];
   else kinds = ['type', 'order', 'clozeT', 'type', prefs.speakEx ? 'speak' : 'order'];
-  const make = { itde, deit, listen, type, speak, order, cloze: () => clozeFrom(w, all, false), clozeT: () => clozeFrom(w, all, true) };
-  return make[pick(kinds)]() || (eff < 2.5 ? itde() : deit());
+  const letters = () => lettersFrom(w);
+  const make = { letters, itde, deit, listen, type, speak, order, cloze: () => clozeFrom(w, all, false), clozeT: () => clozeFrom(w, all, true) };
+  for (const k of shuffle(kinds)) { const e = make[k](); if (e) return e; }
+  return eff < 2.5 ? itde() : deit();
+}
+
+// Buchstabensalat: das Wort aus einzelnen Buchstaben legen.
+function lettersFrom(w) {
+  const b = bare(w.it);
+  if (/[^a-zàèéìòù]/i.test(b) || b.length < 4 || b.length > 9) return null;
+  const t = [...b.toLowerCase()];
+  let bank = shuffle(t);
+  for (let i = 0; i < 5 && bank.join('') === t.join(''); i++) bank = shuffle(t);
+  return { k: 'order', join: '', de: w.de, emoji: w.emoji, tokens: t, bank, items: [w.id], say: w.it, tip: `Das Wort beginnt mit „${b.slice(0, 2).toLowerCase()}“.` };
 }
 
 function verbPool(units, level) {
@@ -570,7 +1097,7 @@ function storyExercises(story) {
 
 // mode: mix | review | listen | order | speak | verbs
 function buildSession(p, { unitIds = null, mode = 'mix', len } = {}) {
-  len = len || p.prefs.len;
+  len = len || lenFor(p, p.prefs.min);
   const L = p.level, now = Date.now();
   const units = allUnits().filter(u => !unitIds || unitIds.includes(u.id));
   const words = collectWords(unitIds), all = collectWords(null);
@@ -656,6 +1183,171 @@ function similar(heard, target) {
   const a = stripAcc(norm(heard)), b = stripAcc(norm(target));
   if (!a || !b) return 0;
   return 1 - lev(a, b) / Math.max(a.length, b.length);
+}
+
+// ---------- Persönliches Training ----------
+const lenFor = (p, min) => Math.max(5, Math.min(36, Math.round(min * 60 / Math.max(15, Math.min(60, p.pace || 28)))));
+
+const topicById = id => TOPICS.find(t => t.id === id);
+const gid = (t, i) => `g:${t.id}:${i}`;
+// „l'“ und „un'“ stehen ohne Leerzeichen vor dem nächsten Wort.
+const fill = (sent, a) => sent.replace(/___( ?)/, (m, sp) => (a.endsWith("'") ? a : a + sp));
+
+function topicStat(p, t) {
+  let seen = 0, strong = 0, ko = 0;
+  t.items.forEach((_, i) => { const s = p.items[gid(t, i)]; if (s) { seen++; if (s.box >= 2) strong++; ko += s.ko; } });
+  return { seen, strong, ko, pct: Math.round(100 * strong / t.items.length) };
+}
+const unitPct = (p, u) => (u.vocab.length ? Math.round(100 * u.vocab.filter(v => (p.items[wordId(v.it)]?.box || 0) >= 3).length / u.vocab.length) : 0);
+const unitSeen = (p, u) => u.vocab.some(v => p.items[wordId(v.it)]);
+
+// Was ist als Nächstes dran? Begonnenes vor Neuem, Neues passend zum Niveau.
+function nextTopic(p) {
+  const fit = TOPICS.filter(t => t.level <= p.level + 0.6), st = t => topicStat(p, t);
+  const open = fit.filter(t => st(t).seen && st(t).pct < 70).sort((a, b) => st(b).ko - st(a).ko || st(a).pct - st(b).pct);
+  return open[0] || fit.filter(t => !st(t).seen).sort((a, b) => Math.abs(a.level - p.level) - Math.abs(b.level - p.level))[0] || [...(fit.length ? fit : TOPICS)].sort((a, b) => st(a).pct - st(b).pct)[0];
+}
+function nextUnit(p) {
+  // Begrüßungen und Zahlen stehen nur am Anfang vorn, später sind andere Themen ergiebiger.
+  const easy = u => p.level >= 1.9 && ['b-saluti', 'b-numeri'].includes(u.id);
+  const own = state.units.filter(u => u.vocab.length >= 4), all = [...own, ...[...themes()].sort((a, b) => easy(a) - easy(b))];
+  return own.find(u => unitPct(p, u) < 70) || all.find(u => unitSeen(p, u) && unitPct(p, u) < 70) || all.find(u => !unitSeen(p, u)) || all.sort((a, b) => unitPct(p, a) - unitPct(p, b))[0];
+}
+
+function hardWords(p) {
+  return collectWords(null).filter(w => p.items[w.id] && p.items[w.id].box < 3).sort((a, b) => (p.items[b.id].ko - p.items[b.id].ok) - (p.items[a.id].ko - p.items[a.id].ok));
+}
+function hardItems(p) {
+  return TOPICS.flatMap(t => t.items.map((x, i) => ({ t, i, s: p.items[gid(t, i)] }))).filter(o => o.s && o.s.ko && o.s.box < 3).sort((a, b) => a.s.box - b.s.box || b.s.ko - a.s.ko);
+}
+const hardCount = p => hardWords(p).filter(w => p.items[w.id].ko).length + hardItems(p).length;
+
+// Tagesempfehlung mit Begründung.
+function recommend(p) {
+  const now = Date.now(), due = collectWords(null).filter(w => p.items[w.id]?.due <= now).length;
+  const t = nextTopic(p), u = nextUnit(p), min = p.prefs.min;
+  if (due >= 12) return { cfg: { min, focus: 'hard', topics: [], units: [], play: 'mix', diff: 0 }, title: 'Auffrischen', why: `${due} Wörter sind heute zur Wiederholung dran.` };
+  const own = !u.builtin;
+  return { cfg: { min, focus: 'both', topics: [t.id], units: [u.id], play: 'mix', diff: 0 }, title: `„${u.title}“ und „${t.title}“`,
+    why: own ? 'Aus Ihrem Unterricht, verbunden mit passender Grammatik.' : topicStat(p, t).seen || unitSeen(p, u) ? 'Hier haben Sie zuletzt angefangen. Heute geht es weiter.' : 'Ein neues Thema, passend zu Ihrem Niveau.' };
+}
+
+function grammarExercise(p, t, i, kind, first) {
+  const [level, sent, de, ans, wrong, explain, base] = t.items[i], full = fill(sent, ans);
+  const o = { items: [gid(t, i)], say: full, tip: t.rule, explain: explain || '', part: 'g' };
+  if (kind === 'tf') {
+    const good = Math.random() < 0.5;
+    return { ...o, k: 'tf', it: good ? full : fill(sent, pick(wrong)), de, opts: ['Ja, das passt', 'Nein, da ist ein Fehler'], ans: good ? 0 : 1, full };
+  }
+  if (kind === 'order' && orderable(full)) return { ...o, ...orderFrom(full, de, o.items, 1, null), tip: `Der Satz beginnt mit „${tokens(full)[0]}“.` };
+  if (kind === 'listen') {
+    const others = shuffle(t.items.map(x => x[2]).filter(x => x !== de)).slice(0, 2);
+    return { ...o, ...mcFrom('', de, others), k: 'listen', audio: full, reveal: full, tip: '' };
+  }
+  if (kind === 'speak') return { ...o, k: 'speak', it: full, de, tip: '' };
+  const typed = kind === 'write';
+  return { ...o, k: 'cloze', sent, full, de, ans, opts: typed ? null : shuffle([ans, ...wrong]), base: base || '', first };
+}
+
+function grammarPart(p, topics, n, play, L) {
+  const now = Date.now();
+  const pool = topics.flatMap(t => t.items.map((x, i) => { const s = p.items[gid(t, i)]; return { t, i, lv: x[0], box: s?.box || 0, r: Math.abs(x[0] - L) * 0.9 + (s ? s.box * 0.7 + (s.due > now ? 1.2 : 0) : 0.4) + Math.random() * 0.8 }; })).sort((a, b) => a.r - b.r);
+  const kindsFor = eff => ({ choose: ['cloze', 'tf'], listen: ['listen'], build: ['order'], write: ['write'], speak: ['speak'] }[play]
+    || (eff < 2 ? ['cloze', 'tf', 'cloze', 'listen'] : eff < 3.2 ? ['cloze', 'order', 'tf', 'cloze', 'listen'] : eff < 4.2 ? ['order', 'write', 'cloze', 'tf'] : ['write', 'order', 'write', 'tf']));
+  const out = [];
+  let last = '';
+  for (let j = 0; j < n && pool.length; j++) {
+    const o = pool[j % pool.length], kinds = kindsFor(L + (o.box - 1) * 0.4 + (j / n - 0.5));
+    let kind = pick(kinds);
+    if (kind === last && kinds.length > 1) kind = pick(kinds.filter(k => k !== last)) || kind;
+    last = kind;
+    out.push({ e: grammarExercise(p, o.t, o.i, kind), lv: o.lv + (kind === 'write' ? 1 : kind === 'order' ? 0.6 : 0) });
+  }
+  return out.sort((a, b) => a.lv - b.lv).map(o => o.e);
+}
+
+const tableMatch = t => ({ k: 'match', part: 'g', pairs: shuffle(t.table).slice(0, 5), items: [] });
+const usableTable = t => new Set(t.table.map(r => r[1])).size === t.table.length && t.group === 'Verben';
+
+function wordPart(p, words, n, play, L) {
+  const now = Date.now(), all = collectWords(null), st = w => p.items[w.id];
+  const order = [...words.filter(w => st(w) && st(w).due <= now).sort((a, b) => st(a).box - st(b).box), ...words.filter(w => !st(w)), ...words.filter(w => st(w) && st(w).due > now).sort((a, b) => st(a).due - st(b).due)];
+  if (play === 'pairs') {
+    const ok = order.filter(w => w.it.length < 26 && w.de.length < 26), out = [];
+    for (let i = 0; i < Math.max(2, Math.round(n / 3)); i++) { const g = ok.slice(i * 4, i * 4 + 4); if (g.length === 4) out.push(g); else break; }
+    if (!out.length && ok.length >= 3) out.push(ok.slice(0, 4));
+    return out.map(g => ({ k: 'match', part: 'w', pairs: g.map(w => [w.it, w.de]), items: g.map(w => w.id) }));
+  }
+  const forced = { choose: ['itde', 'deit', 'cloze'], listen: ['listen'], build: ['order', 'letters'], write: ['type'], speak: ['speak'] }[play];
+  const out = [], maxNew = L < 2 ? 3 : L < 3.5 ? 5 : 7;
+  let fresh = 0;
+  const chosen = order.filter(w => st(w) || fresh++ < maxNew).slice(0, Math.max(3, n));
+  for (const w of chosen) {
+    if (out.length >= n) break;
+    if (!st(w)) out.push({ k: 'card', part: 'w', w });
+    out.push({ ...wordExercise(w, st(w) ? L + (st(w).box - 1.5) * 0.35 : Math.min(L, 2.4), all, p.prefs, forced || (st(w) ? null : 'itde')), part: 'w' });
+  }
+  // Sind es wenige Wörter, kommen sie ein zweites Mal in anderer Form.
+  for (let j = 0; out.length < n && j < chosen.length; j++) out.push({ ...wordExercise(chosen[j], L + 0.6, all, p.prefs, forced), part: 'w' });
+  return out;
+}
+
+const withTip = e => (e.tip !== undefined || !e.items?.length || !['type', 'cloze'].includes(e.k) ? e : { ...e, tip: `Das gesuchte Wort beginnt mit „${bare(e.ans).slice(0, 2)}“.` });
+
+const allStories = () => allUnits().flatMap(u => (u.stories || []).map(s => ({ ...s, unit: u.id })));
+
+// cfg: { min, focus: auto|grammar|words|both|hard, topics, units, play: mix|choose|listen|build|write|speak|pairs|read, diff: -1|0|1 }
+function buildTraining(p, cfg) {
+  if (cfg.focus === 'auto') cfg = { ...recommend(p).cfg, min: cfg.min, play: cfg.play, diff: cfg.diff };
+  const n = lenFor(p, cfg.min), L = Math.max(1, Math.min(5, p.level + cfg.diff * 0.9));
+  const topics = (cfg.topics.length ? cfg.topics.map(topicById).filter(Boolean) : [nextTopic(p)]);
+  const chosen = cfg.units.filter(id => allUnits().some(u => u.id === id)), units = chosen.length ? chosen : [nextUnit(p).id];
+  const out = [];
+
+  if (cfg.play === 'read') {
+    const count = Math.max(1, Math.round(n / 7));
+    const list = allStories().sort((a, b) => (units.includes(b.unit) - units.includes(a.unit)) || (p.read[a.title] || 0) - (p.read[b.title] || 0)).slice(0, count);
+    return list.flatMap(storyExercises);
+  }
+  if (cfg.focus === 'hard') {
+    const g = hardItems(p).slice(0, Math.floor(n / 2)), kind = { listen: 'listen', build: 'order', write: 'write', speak: 'speak' }[cfg.play];
+    const due = collectWords(null).filter(w => p.items[w.id]).sort((a, b) => p.items[a.id].due - p.items[b.id].due);
+    const hard = hardWords(p).filter(w => p.items[w.id].ko), ids = new Set(hard.map(w => w.id));
+    out.push(...wordPart(p, [...hard, ...due.filter(w => !ids.has(w.id))], n - g.length, cfg.play, L));
+    if (cfg.play !== 'pairs') out.push(...g.map(o => grammarExercise(p, o.t, o.i, kind || pick(['cloze', 'tf']))));
+    if (out.length < 4) out.push(...wordPart(p, collectWords(units), n - out.length, cfg.play, L));
+    return shuffle(out.filter(e => e.k !== 'card')).map(withTip);
+  }
+  const wn = cfg.focus === 'words' ? n : cfg.focus === 'both' ? Math.ceil(n / 2) : 0;
+  if (wn) {
+    const words = collectWords(units);
+    out.push(...wordPart(p, words, wn, cfg.play, L));
+    // Von der KI erzeugte Aufgaben eigener Lektionen einmischen.
+    if (cfg.play === 'mix' || cfg.play === 'choose') out.push(...allUnits().filter(u => units.includes(u.id)).flatMap(u => u.pool || []).filter(x => Math.abs(x.level - L) <= 1.6 && (cfg.play === 'mix' || x.type === 'mc' || x.type === 'cloze'))
+      .sort((a, b) => (p.done[a.id] || 0) - (p.done[b.id] || 0) || Math.random() - 0.5).slice(0, Math.max(2, Math.floor(wn / 3))).map(x => ({ ...fromPool(x, L), part: 'w' })));
+  }
+  if (n - wn > 0) {
+    const pairs = cfg.play === 'pairs' ? topics.filter(usableTable).map(tableMatch) : [];
+    out.push(...topics.map(t => ({ k: 'rule', part: 'g', t: { title: t.title, rule: t.rule, table: t.table } })));
+    out.push(...pairs, ...grammarPart(p, topics, cfg.play === 'pairs' ? Math.max(3, n - wn - 2 * pairs.length) : n - wn, cfg.play === 'pairs' ? 'choose' : cfg.play, L));
+  }
+  if (cfg.play === 'mix' && wn) {
+    const m = collectWords(units).filter(w => w.it.length < 26 && w.de.length < 26 && out.some(e => e.items?.includes(w.id)));
+    if (m.length >= 4) { const g = shuffle(m).slice(0, 4); out.push({ k: 'match', part: 'w', pairs: g.map(w => [w.it, w.de]), items: g.map(w => w.id) }); }
+  }
+  return out.map(withTip);
+}
+
+// ---------- Einstufung ----------
+const PLACE_LEN = 9;
+// Fehler wiegen schwerer als Treffer, weil man bei drei Antworten auch richtig raten kann.
+const placeStep = (ok, i) => (ok ? 0.62 : -1.2) * Math.max(0.4, 1 - i * 0.08);
+function placeExercise(level, used) {
+  const lv = Math.max(1, Math.min(5, Math.round(level)));
+  const all = TOPICS.flatMap(t => t.items.map((x, i) => ({ t, i, lv: x[0], id: gid(t, i) }))).filter(o => !used.includes(o.id));
+  const usedT = used.map(u => u.split(':')[1]);
+  const o = shuffle(all).sort((a, b) => Math.abs(a.lv - lv) - Math.abs(b.lv - lv) || usedT.filter(x => x === a.t.id).length - usedT.filter(x => x === b.t.id).length)[0];
+  return { ...grammarExercise({ items: {} }, o.t, o.i, 'cloze'), tip: '', place: o.lv, topic: o.t.id };
 }
 
 // ---- ai.js ----
@@ -861,6 +1553,17 @@ Gib genau dieses JSON zurück:
 ${EXERCISE_SPEC}`;
 }
 
+// Lektion zu einem frei formulierten Wunsch, ohne Fotos.
+function wishPrompt(wish, level) {
+  const p = photoPrompt('', level), a = p.indexOf('Aktuelles Niveau der Lernenden');
+  return `Die Lernenden wünschen sich eine neue Übungslektion zu diesem Thema: „${wish.slice(0, 200)}“
+
+Aufgabe: Baue eine Lektion mit 10 bis 14 nützlichen Vokabeln und Wendungen, einem kleinen, dazu passenden Grammatikpunkt und Aufgaben in alltagsnahen Situationen. Setze "new" bei allen Vokabeln auf false.
+
+` + p.slice(a).replace('Was wurde in der Stunde gelernt?', 'Worum geht es in der Lektion?').replace(/ Wenn auf den Fotos nichts Italienisches erkennbar ist[^\n]*/, '').replaceAll('der Stunde', 'der Lektion');
+}
+const wishUnit = async (wish, level) => parseJSON(await ask(wishPrompt(wish, level), { effort: 'medium', maxTokens: 20000 }));
+
 async function analysePhotos(images, note, level) {
   const out = parseJSON(await ask(photoPrompt(note, level), { images, effort: 'medium', maxTokens: 20000 }));
   if (out.error) throw new Error(String(out.error));
@@ -1010,6 +1713,44 @@ let S = null;        // laufende Lerneinheit
 let M = null;        // Memory-Spiel
 let photos = [];     // ausgewählte Fotos (verkleinert, nur im Arbeitsspeicher)
 let lastSummary = null;
+let ttsClaude = null; // Ersatzstimme auf claude.ai, falls das Gerät keine italienische Stimme hat
+const PREVIEW = !!window.claude || !!window.PARLA_KEY; // Testansicht mit Beispielperson und Neuigkeiten
+
+// ---------- Zeichnungen ----------
+const ICONS = {
+  home: '<path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/>',
+  practice: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  units: '<path d="M12 7c-2-1.6-4.700-2-8-2v13c3.300 0 6 .4 8 2 2-1.600 4.700-2 8-2V5c-3.300 0-6 .4-8 2Z"/><path d="M12 7v13"/>',
+  progress: '<circle cx="12" cy="9.500" r="5"/><path d="m9 13.500-1.500 7L12 18l4.500 2.500-1.500-7"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
+  sliders: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--card)"/><circle cx="15" cy="12" r="2" fill="var(--card)"/><circle cx="8" cy="18" r="2" fill="var(--card)"/>',
+  camera: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4Z"/><circle cx="12" cy="13.200" r="3.500"/>',
+  grammar: '<path d="M4 18 8.500 6 13 18M5.600 14h5.800"/><path d="M15 12.500c3-1.500 5-.5 5 1.700V18M20 14.500c-4 0-5.500.8-5.500 2.100 0 2 4 2 5.500-.1"/>',
+  words: '<path d="M5 5h14v11H10l-5 4Z"/><path d="M9 9h6M9 12h4"/>',
+  play: '<path d="M8 5.500v13l11-6.500Z" fill="currentColor"/>',
+  star: '<path d="m12 4 2.400 5.200 5.600.6-4.200 3.800 1.200 5.600-5-2.900-5 2.900 1.200-5.600L4 9.800l5.600-.6Z"/>',
+  chev: '<path d="m9 5 7 7-7 7"/>', back: '<path d="m15 5-7 7 7 7"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+};
+const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+
+// Küstendorf als Titelbild. Himmel und Fenster richten sich nach der Tageszeit.
+function scene() {
+  const h = new Date().getHours(), t = h < 6 || h >= 21 ? 3 : h < 10 ? 0 : h < 17 ? 1 : 2;
+  const [top, low, sun, sea, hill, hill2, win] = [
+    ['#f7c9a0', '#fdebcf', '#fff3d6', '#5fa5ad', '#8fa876', '#6d8f63', '#5a4238'], ['#8fcbe0', '#e4f3ee', '#ffe08a', '#2f8a99', '#87a96b', '#5f8a55', '#5a4238'],
+    ['#e98a63', '#fbd3a2', '#ffedb8', '#3f7f90', '#7f8f66', '#5b7450', '#ffd98a'], ['#22335c', '#51608c', '#f5efd2', '#1f4560', '#3c5348', '#2b4039', '#ffd06b']][t];
+  const house = (x, y, w, hh, c, roof) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${c}"/><path d="M${x - 2} ${y}h${w + 4}l-4-6h${4 - w}Z" fill="${roof}"/>` +
+    [0, 1].flatMap(cx => [0, 1].slice(0, hh > 30 ? 2 : 1).map(cy => `<rect x="${x + 5 + cx * (w - 15)}" y="${y + 7 + cy * 14}" width="5" height="8" rx="1" fill="${win}"/>`)).join('');
+  return `<svg class="scene" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient></defs>
+    <rect width="400" height="190" fill="url(#sky)"/><circle cx="${[130, 168, 140, 168][t]}" cy="${[98, 50, 106, 50][t]}" r="${t === 3 ? 10 : 15}" fill="${sun}"/>
+    <path d="M150 140C200 84 240 92 280 66c36-22 80-26 120-16v110H150Z" fill="${hill}"/><path d="M230 150c34-40 70-34 100-54 24-14 48-18 70-14v80H230Z" fill="${hill2}"/>
+    <rect y="138" width="400" height="52" fill="${sea}"/><path d="M18 152h34M70 164h46M8 176h30M130 152h26M150 178h52" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+    ${house(352, 84, 26, 40, '#f0c36a', '#a8432b')}${house(322, 78, 24, 44, '#e79a7c', '#8f3320')}${house(292, 92, 26, 40, '#f6e3bd', '#a8432b')}${house(262, 104, 26, 36, '#dd7f5e', '#8f3320')}${house(336, 112, 30, 30, '#f7ead0', '#b8452c')}${house(304, 116, 26, 26, '#edb7a0', '#a8432b')}${house(234, 116, 24, 26, '#f3cf82', '#a8432b')}
+    <rect x="374" y="62" width="14" height="62" fill="#f7ead0"/><path d="M372 62h18l-9-14Z" fill="#a8432b"/><rect x="378" y="70" width="6" height="10" rx="3" fill="${win}"/>
+    <path d="M222 141h178v9H214Z" fill="#c9b18c"/><ellipse cx="226" cy="122" rx="6" ry="20" fill="#2f5a3a"/><ellipse cx="370" cy="126" rx="5" ry="16" fill="#2f5a3a"/>
+    <g><path d="M92 160h44l-8 11h-30Z" fill="#b8452c"/><path d="M113 158v-36l-20 32Z" fill="#fff8e8"/><path d="M117 158v-30l15 26Z" fill="#f0c36a"/></g></svg>`;
+}
 
 // ---------- Installation als App (Home-Bildschirm, Dock, Startmenü) ----------
 const APP_ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAAO8ElEQVR4nOzdeXRTVR4H8Ju1adq0adONVko3SkupdIHCICKO4IgzwjjjaN094oKDDC6gOIDIpgiio6jMuHKQGYRxwOWoiIogIPtOWUtbWpbuS9qmS9JkboknhPfSkvS+l76038/pH/Q2DaH9cpffu/dFOXjySALQVXICwAABAiYIEDBBgIAJAgRMECBgggABEwQImCBAwAQBAiYIEDBBgIAJAgRMECBgggABEwQImMi27N9IALpKZjZVEoCuwhAGTBAgYIIAARMECJggQMAEAQImCBAwQYCACQIETBAgYIIAARMECJggQMAEAQImCBAwQYCACQIETBAgYIIAARMECJggQMAEAQImCBAwQYCACQIETBAgYIIAARMECJggQMAEAQImCBAwQYCACQIETBAgYKIk3aS5sry1rrbNZCLARqHVqoP1mrAI0h28GiBzvbF8208Xt3xfd/woAaHpB14bNXpMxIgbVTod8RYv3WSzuaKscO0nFzdtsFksBMQkU6mibxoXd8e9mvBIIj5vBOj0iuXF69cQ8K5+f74n6YHHiMjEDVBbS/ORV+dU7dtFoDsYsoelPz9X4achohExQNaW5r1/n1qff5JA9wlKTh26ZDkRjYjL+MOL5yI93c546viRJXOJaMQKUMHqFVV7dxCQALryLVr7CRGHKAFqLC4q/HQFAck485+PTBfOERGIEqDCtSsJSIrNJtJ/aeEDZGkylW3fTEBiSrdusjQ2EKEJH6CKHVuJ1UpAaqzWyr07idBECNDOrQQkqXLXdiI04a+FGbF0lypj/gkiNOED1FpbTUCSmivLidAEHsLMxjpbWxsBSaK/GktDPRGUwAFqa24iIGF0jUwEhR2JwAQBAiYIEDBBgIAJAgRMECBgggABk247FyYpusSUlMenB6ekWxqMFzdvOP3xW1ZzKwE3+HaAFBr/kEFZfqFhysAgVWCQXO1HL6Q0V5S21tW0VJWbLpa4c4pIG9MvZ8mH9BnsTxh3x4Oa8MhDC6cTcINPBiiwX2Lf2+7Spw7WxSfLlB3/E2y2prILjcUFDWfP1BedNp4+1lCUz39U7Phce3ocom645dhbC8z1dQSuxscCpE/LTLz38bDsEUQm43zJ1mah3Q/9oF2RX1iETKGkj/GPiqEfYTnX2x+zZ9rD1Yf3cL5RY3BxKJhmtObofgJX40sBotFJvG9SezKctNZUlXzzWfWh3TWH99msv17HlckVAbHxwQPSE3In0hHK8WCZQsF/2sZzRZwWmkVjATaluMVnApQxa2nkqJs5jee/W398+attpkZOO00SHa3ox/mNn/e7/b6E3EfU+lDa7nK8K1q/qu9tuSrd5VHs/Ib1/OcEl3xjGT/g0Wf56Sn7eePRpS9e5Tdts51d98mxZQvsn8mVKv5DzHU1e56bWH1oj7WluaWy7Oz6VTSUBNzjAz1Q5MgxdGXEaTSdKzq06HniHjqJtv/B5RBG1Z85sWf6wwQ8J/UeiA46A/82iz9lPvbOy+7f6KOxpNBe1+HMn4Cd1AMUM3aCWm/gNNLup2qfJ8de6Xq+9DzpYA4ELKT+A43iTX2oij0eny44+vocdXAILQU5Nwb1T+voJjqVe7a5LEbTWmVQ/4EBMf38I6OVAYH2Rltbm7nBaDbWtdRUVuz+2c2u0S80PGzoyKCkFE1YJJ3jm+uNzZVl9YWnKndvpeUr4iOkHSCZjBaa+c01eR5XaGrzDvAb4+98iNYMXT5+c+6NLdXc+5Zc9966gNgEWiMgHWsuu1C0bmXxV2s6iVHo4KF0YWjI+g1/aHa82oI1H1Xs3EwkT9JDmCFzuNzVvW04HUmXnft2Xdm2H+jiy83HB8TEOdJDh9Hy7T+WfLWGDqa0buR4jCYyOuWJGZlz3uzoSWJunjDklfcMTrVQOkWj5QZ6BcbxGFovzZq3jL90kCBJ90CGrOH8RoupoemiMPcJqNq/g34k3f/XxPufcP+7ao8fKvz0w/IdPzlaQjNyhiz8p0x1uUYQPmzUgMenn/zXEs73hmYMS3tmrnMfVv7LpgMvTbX/OWfpipD0bMeXBjw2jf5Ly7b/SCRM0j2QNjqW39hSVUG6FS0+OaeHqj64u3TbD5yH9RnNGxxlskFXpofO7k841ZzoRI3zHalTZtFZF5EwSQdI6a/lN1pbW0j3MeYfp1dnXbSf4t531s8Q4Rca5twSdf3N9MKccwu9iuI8XzadP8vpXOkz9Bk9jkiYpAOk0PjzG9vcnrII7sD8Z44une3ySy3VLvpFXWKK86dRvD6Jrrk4LcYz3NPHkaPGEgmT9BzIZrO5bCXdpJNlkcuXKpNd8f8zeMAgzgNaeGeNnafSdkFJA4mESboHsjQY+Y0KjZb4IFrp0YRHcRr5B3ktvEt7dBTzj7qGSJWke6BWYy2/UeHfzQFSaANC0jJpGVAVFKwKDLLfRJczueELjE3kN/KH4zZXR4+1fa5pKhXlBnXsJB0gWtvlN3Jmpt7U58ZbE3InBvZLInKPe265Ws1v5J9UtzS52FwgF/NGz4wkHaB6V7u66Mw6oG88Lb4RL6J/afq0BZwtJXQAqs07aCotsba00B4oYsRvO3sKV0Vnm8XMabG2urh+0tEmAimQdIAqdm2xmc3OBTo7XcIALweInx46pux9YRJdeNs/pSuszgNkcbVviT+fczlAS3l3m6Qn0fT6Ii378ttdVqg7Fzs+93cbjwxftpp4js5hI0bexGks/mK1Iz3u6CBA3LFJ6apyYXa1mJAIqW/nKPnmM35j5MgxnV/R5NPGxJH2IaMr7xVkyBzG/+sq93q2I4CmzfmSmR2/yuxiumO1OjbESZDUA3Rx09f8TkilC064x7P3oaELGXJptzzxnCaMt+XDZjNdKCGeoAV0/rCr8OP2N/ztJbRa3b3F9875wJ7ovH/M4y9uL62GEonb/C8FyNqlAAm1Da1qP/cuu/6RfTgt/NV+5b5fiIT5QIAaCk/lvTmP00g7/+wF72oi+rjzDKrgEHsP1LUbWJsu8jqbSyfOiIeKv1zNKaMH9edWmXUJyVd8brOd/fzfRMJ841QGHcjOrFrO+elrIqNzXvs4fNiozr5TJou748HrP/jCPtuwms3Ec40lRfzG2Al3Ew/RUa/05++cW2htOvTaoY5Pw4eP5syKLm7+Vqi9KyLxmT3C+SvfNZ45OeipObQ7cTTSbiBr/ju1eQeqD++tPri7Ju+AY7pA/3OHpGfHjB3vfEWza3Og2mMHaS8YGH9F3xA7/u5LXzqkje4bnDwoJD3Lnac6+d5SQ9YI5zNoqZNn7Js1mV4Co8WtgVNmOj/YbKzl7yiSGoHfcK65vHT7o7lENP6R0Ql3Pxp90x9cFmfpIquhuECpDfALMfAf0FJVXrj2o7PrL48I9Knogk4X159fajLX1RgLThasfp/mklzaMjZ08Ycdv6723kUdrFcGXPFutxZTg/HUsfyV7zifkg5OSc+a97b9oOOvrFbThWLtNXGcV0uDVX9G4FuDX/fBGmHfS1Xx4szniHAsjQ0lX31GRGNprK/YueXct/+zNjfL5HJ1cIjzWUHaQqNDr085pr20WFx37BAdAU+vWHbi3UV1J444P1vyxKfpr9NlnZeWnum0qT7/RN2Jw6S9bHjeeCpPPzBDdeVtGKiGovyz61cdXvR8YFx/XXx/5y/JVWraR9adOGo8nedopFfgL3z/JX39dPyiy8lLr1umCtI7PeFpmvIjr81uLjtPhBY7/i+OswCC8LEeiIOWZ+jYYf9NtF/X1AbILl0xoLlpKClsP91ceNpxYJ4dDUT48Bvad4rpQ60Ws7E9Xkdaa6tIV9G1oT4lXRMRrQrUtdZWN1WU1hzeK+qt/gXvgXz7nBQNR/WhPcRbrObWsq3fE+HQCbLE58hXhVvcARMECJggQMAEAQImAk+i6TqFgITJVSoiKIEDpNKHEJAw5zq+IAQewmgZRqXTEZAktT5E1sHtHLpM+DlQYJwHuyzAmwLjhf/VCB8gQ9YwApJkyBhKhCZ8gEJFeJUgiNDMHCI04QOkS0jSJQ4gIDHBKWmB/eKJ0ESpAyU/8iQBiUl+bCoRgSgB0g9MN2QJ31tCl4UNGR6UmExEIFYlOnXKc+oQAwEJ8AsLT53i7j21PSVWgPxCw7IWviHs3iXoAqUuKHvhm2rRCrwiXgsLiIkdsuhtv7AIAt1EExE1dMly/6hoIhpxL6YGxMblvPF+UHIqAa+jyy76w9f28fj4kUcE3tLqkq3Ncu7r9QWrV1jwFjheoQzUJeQ+dM3v/+jpAfAu8EaA7Mx1tcVf/rdq/676gnwC4tAl9DdkD4udcKfzySFReS9ADuZ6Y33+qZa6ahopi8lEmJVu3thUKsp7A9D+P/IGSd/jklJqtapgvV+IgabHa7m5/LcTr6P/yNDMIUQ4dSePihEgWk/PnLvE+78S34J3r3EtLOe6QdPnKNTYH3cVCJALMbeMHzDpacG3zvRICBBX/4eeiL39LgLuQYAukylVac/MjLxuNAG3IUC/UmgDMucspsU3Ap5AgNppwiMz5i6h114IeAgBIoHxSZlzX1MH6wl4rrcHyJCVkz5jnkLCt4KXuF4doD43jUt9crpMjuO5Xdd7A5R478S4O+8nwKY3BkimUAycOiNK8he5fEKvC5BC4z949ishgzIICKF3BcjPEJ7x0uLAWOFPt/RavShAAX3jMue/7hcSSkA4vSVAIYOzr31hvrK73+2w5+kVAYocNSbtqRek/LZtvqvnByj+rgcS7nmYgDh6dIDk8tTJ06LH3EpAND02QHK13+CZL4dmZBMQU88MkFofmjFnsS4hiYDIemCAtNF96XJdExZOQHw9LUD6tMGDZy7EmXyv6VEBihhxQ9qzs+XKXlQd7XY952fd70+5SQ9OIuBdPSFAMpk8ZdLTMeMmEPC6bjjaLLim0gui3sEEOtETAgTdCLs5gQkCBEwQIGCCAAETBAiYIEDABAECJggQMEGAgAkCBEwQIGCCAAETBAiYIEDABAECJsqqfbsIQFfJNowdRAC6CkMYMEGAgAkCBEwQIGCCAAETBAiYIEDABAECJggQMEGAgAkCBEwQIGCCAAETBAiYIEDABAECJv8HAAD//1Yodr4AAAAGSURBVAMACyW653+hWY0AAAAASUVORK5CYII='; // build.py setzt hier das Symbol für die Einzeldatei ein
@@ -1061,6 +1802,7 @@ function speak(text, slow) {
     u.lang = 'it-IT';
     const v = voices.find(x => /^it[-_]/i.test(x.lang) && x.localService) || voices.find(x => /^it[-_]/i.test(x.lang));
     if (v) u.voice = v;
+    else if (ttsClaude) { ttsClaude.speak(text.replace(/___/g, ' '), { language: 'it', rate: slow ? 0.7 : Math.max(0.7, Math.min(1.5, profile()?.prefs.rate || 0.85)) }).catch(() => {}); return; }
     u.rate = slow ? 0.55 : (profile()?.prefs.rate || 0.85);
     speechSynthesis.speak(u);
   } catch (e) { /* Vorlesen ist optional */ }
@@ -1137,20 +1879,38 @@ const sayBtn = (text, cls = '') => `<button class="say ${cls}" data-act="say" da
 const levelName = p => LEVELS[Math.max(1, Math.min(5, Math.round(p.level))) - 1];
 
 function tabbar(active) {
-  const tabs = [['home', '🏠', 'Heute'], ['units', '📒', 'Unterricht'], ['games', '🎲', 'Spiele'], ['progress', '🏅', 'Erfolge'], ['settings', '⚙️', 'Mehr']];
-  return `<nav class="tabbar">${tabs.map(([n, e, l]) => `<button data-act="go" data-to="${n}" class="${active === n ? 'on' : ''}" ${active === n ? 'aria-current="page"' : ''}><span>${e}</span>${l}</button>`).join('')}</nav>`;
+  const tabs = [['home', 'Heute'], ['practice', 'Üben'], ['units', 'Unterricht'], ['progress', 'Erfolge'], ['settings', 'Mehr']];
+  return `<nav class="tabbar" aria-label="Hauptmenü">${tabs.map(([n, l]) => `<button data-act="go" data-to="${n}" class="${active === n ? 'on' : ''}" ${active === n ? 'aria-current="page"' : ''}>${ic(n)}${l}</button>`).join('')}</nav>`;
 }
 
-function unitProgress(p, u) {
-  if (!u.vocab.length) return 0;
-  return Math.round(100 * u.vocab.filter(v => (p.items[wordId(v.it)]?.box || 0) >= 3).length / u.vocab.length);
+// ---------- Trainingsassistent ----------
+const MINUTES = [[3, '3 Minuten', 'Eine ganz kurze Runde'], [5, '5 Minuten', 'Für eine Tasse Espresso'], [10, '10 Minuten', 'Eine gute, normale Einheit'], [15, '15 Minuten', 'Wenn Sie etwas mehr Zeit haben'], [25, '25 Minuten', 'Ausführlich üben']];
+const FOCUS = [['auto', '✨', 'Bitte für mich auswählen', 'Die App entscheidet nach Ihrem Lernstand'], ['words', '💬', 'Wörter', 'Neue Wörter lernen und bekannte festigen'], ['grammar', '🧱', 'Grammatik', 'Regeln verstehen und anwenden'], ['both', '🍝', 'Wörter und Grammatik', 'Von beidem etwas'], ['hard', '🔁', 'Was mir schwerfällt', 'Wörter und Sätze, die noch nicht sitzen']];
+const PLAYS = [['mix', '🎨', 'Bunt gemischt', 'Von allem etwas'], ['choose', '👆', 'Antippen', 'Die richtige Antwort auswählen'], ['pairs', '🧦', 'Paare finden', 'Was gehört zusammen?'], ['build', '🧩', 'Puzzeln', 'Sätze und Wörter zusammensetzen'], ['listen', '👂', 'Hören', 'Zuhören und verstehen'], ['speak', '🗣️', 'Sprechen', 'Laut nachsprechen'], ['write', '✏️', 'Schreiben', 'Selbst auf Italienisch schreiben'], ['read', '📖', 'Geschichte lesen', 'Eine kleine Geschichte mit Fragen']];
+const DIFF = [[-1, '🌿', 'Leicht', 'Zum Aufwärmen oder an müden Tagen'], [0, '🌻', 'Wie gewohnt', 'Passend zu Ihrem Niveau'], [1, '⛰️', 'Etwas fordernder', 'Heute darf es schwieriger sein']];
+const freshCfg = p => ({ min: p.prefs.min, focus: 'auto', topics: [], units: [], play: 'mix', diff: 0 });
+const stepsOf = c => ['min', 'focus', ...(c.focus === 'grammar' || c.focus === 'both' ? ['topics'] : []), ...(c.focus === 'words' || c.focus === 'both' ? ['units'] : []), 'play', 'diff'];
+const labelOf = (list, v) => (list.find(o => o[0] === v) || list[0]);
+const playsFor = (p, c) => PLAYS.filter(([v]) => !(v === 'read' && (c.focus === 'grammar' || c.focus === 'hard')) && !(v === 'speak' && !p.prefs.speakEx));
+const namesOf = (ids, get) => ids.map(get).filter(Boolean).map(x => `„${x.title}“`).join(', ');
+function cfgText(p, c) {
+  if (c.focus === 'auto') return 'Automatisch ausgewählt';
+  if (c.focus === 'hard') return 'Was noch schwerfällt';
+  const t = c.focus !== 'words' ? namesOf(c.topics, topicById) || 'Grammatik nach Lernstand' : '', u = c.focus !== 'grammar' ? namesOf(c.units, unitById) || 'Wörter nach Lernstand' : '';
+  return [u, t].filter(Boolean).join(c.units.length + c.topics.length > 2 ? '. Dazu: ' : ' und ');
 }
+const bar = pct => `<span class="bar"><i style="width:${pct}%"></i></span>`;
+const card2 = (act, attrs, icon, title, sub, on) => `<button class="choice ${on ? 'on' : ''}" data-act="${act}" ${attrs} ${on === undefined ? '' : `aria-pressed="${!!on}"`}><span class="cemoji">${icon}</span><span class="grow"><b>${title}</b><small>${sub}</small></span>${on ? ic('check', 'tick') : ''}</button>`;
+const head = (title, to = 'practice') => `<button class="back" data-act="go" data-to="${to}">${ic('back')} Zurück</button><h1>${title}</h1>`;
+
+const unitRow = (p, u) => `<button class="unit" data-act="openUnit" data-id="${u.id}"><span class="uemoji">${esc(u.emoji)}</span><span class="grow"><b>${esc(u.title)}</b><small>${u.vocab.length} Wörter${u.created ? ', ' + new Date(u.created).toLocaleDateString('de-DE') : ''}</small>${bar(unitPct(p, u))}</span>${ic('chev')}</button>`;
+const ruleBox = t => `<section class="card rule"><p>${esc(t.rule)}</p><table class="conj">${t.table.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="it">${esc(b)}</td></tr>`).join('')}</table></section>`;
 
 // ---------- Ansichten ----------
 const views = {
   profiles() {
-    return `<main class="page center">
-      <div class="logo">🇮🇹</div><h1>Parliamo!</h1>
+    return `<main class="page center"><div class="hero plain">${scene()}</div><h1>Parliamo!</h1>
+      ${PREVIEW && !state.profiles.length ? '<button class="btn ghost" data-act="demo">🧪 Mit einer Beispielperson testen</button>' : ''}
       <p class="lead">${state.profiles.length ? 'Wer lernt heute?' : 'Willkommen! Wer möchte Italienisch lernen?'}</p>
       ${isIOS && !window.claude && !isInstalled() && location.protocol !== 'file:' && !state.profiles.length ? `<section class="card accent left"><h2>📲 Zuerst als App ablegen</h2>${IOS_STEPS}<p class="muted">Bitte erst danach den Namen eintragen, denn der Lernstand wird in der App auf dem Home-Bildschirm gespeichert.</p></section>` : ''}
       <div class="stack">${state.profiles.map(p => `<button class="btn big ghost" data-act="pickProfile" data-id="${p.id}"><span class="av">${p.avatar}</span> ${esc(p.name)}</button>`).join('')}</div>
@@ -1166,37 +1926,121 @@ const views = {
   },
 
   home(p) {
-    const s = stats(p), today = p.days[dayKey()] || 0, pct = Math.min(100, Math.round(100 * today / p.prefs.goal));
+    const today = p.days[dayKey()] || 0, pct = Math.min(100, Math.round(100 * today / p.prefs.goal)), rec = recommend(p);
     const words = collectWords(null).filter(w => w.ex_it), tip = words[Math.floor(Date.now() / 864e5) % words.length];
-    const own = state.units[0];
-    const h = new Date().getHours(), hello = h < 11 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
+    const h = new Date().getHours(), hello = h < 12 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
+    const R = p.resume && Date.now() - p.resume.at < 3 * 864e5 ? p.resume : null;
     return `<main class="page">
-      <header class="top">
-        <button class="who" data-act="go" data-to="profiles" aria-label="Person wechseln"><span class="av">${p.avatar}</span></button>
-        <div><p class="hello">${hello},</p><h1>${esc(p.name)}!</h1></div>
-        <div class="streak" aria-label="Lernserie ${liveStreak(p)} Tage">🔥 ${liveStreak(p)}</div>
-      </header>
-      <section class="card goal">
-        <div class="ring" style="--p:${pct}"><b>${pct}%</b></div>
-        <div><h2>Tagesziel</h2><p>${today} von ${p.prefs.goal} Punkten${pct >= 100 ? '. Geschafft, bravo! 🎉' : ''}</p></div>
-      </section>
-      <button class="btn primary huge" data-act="start" data-mode="mix">▶ ${today ? 'Weiterlernen' : 'Heute lernen'}</button>
-      ${s.due ? `<button class="btn ghost" data-act="start" data-mode="review">🔁 ${s.due} ${s.due === 1 ? 'Wort wartet' : 'Wörter warten'} auf Wiederholung</button>` : ''}
-      ${own ? `<section class="card tap" data-act="openUnit" data-id="${own.id}"><p class="label">Aus dem letzten Unterricht</p><h2>${esc(own.emoji)} ${esc(own.title)}</h2><p class="muted">Antippen zum Üben</p></section>`
-        : `<section class="card accent"><h2>📷 Unterlagen aus dem Unterricht</h2><p>Fotografieren Sie Arbeitsblätter oder Notizen. Daraus entstehen passende Übungen.</p><button class="btn primary" data-act="go" data-to="upload">Fotos hinzufügen</button></section>`}
-      ${tip ? `<section class="card"><p class="label">Satz des Tages</p><div class="row"><p class="it">${esc(tip.ex_it)}</p>${sayBtn(tip.ex_it)}</div><p class="muted">${esc(tip.ex_de)}</p></section>` : ''}
+      <header class="hero">${scene()}<div class="herotop"><button class="who" data-act="go" data-to="profiles" aria-label="Person wechseln"><span class="av">${p.avatar}</span></button><div class="streak" aria-label="Lernserie ${liveStreak(p)} Tage">🔥 ${liveStreak(p)} ${liveStreak(p) === 1 ? 'Tag' : 'Tage'}</div></div></header>
+      <h1 class="greet">${hello}, ${esc(p.name)}!</h1>
+      ${R ? `<section class="card resume"><div class="grow"><b>Angefangene Übung</b><p class="muted">${esc(R.S.title)}, Aufgabe ${R.S.i + 1} von ${R.S.list.length}</p></div><button class="btn primary slim" data-act="resume">Weitermachen</button></section>` : ''}
+      <section class="card today"><p class="label">Heute für Sie</p><h2>${esc(rec.title)}</h2><p>${esc(rec.why)}</p>
+        <p class="ask" id="lmin">Wie viel Zeit haben Sie?</p><div class="seg" role="group" aria-labelledby="lmin">${[5, 10, 15].map(m => `<button data-act="quickMin" data-m="${m}" class="${p.prefs.min === m ? 'on' : ''}" aria-pressed="${p.prefs.min === m}">${m} Min.</button>`).join('')}</div>
+        <button class="btn primary huge" data-act="startToday">${ic('play')} Los geht's</button></section>
+      <button class="choice wide" data-act="wizard"><span class="cicon">${ic('sliders')}</span><span class="grow"><b>Training selbst zusammenstellen</b><small>Zeit, Thema und Übungsart wählen</small></span>${ic('chev')}</button>
+      <button class="choice wide" data-act="go" data-to="upload"><span class="cicon">${ic('camera')}</span><span class="grow"><b>Unterlagen fotografieren</b><small>Aus Ihrem Unterricht wird eine Übung</small></span>${ic('chev')}</button>
+      ${PREVIEW ? `<button class="choice wide" data-act="go" data-to="news"><span class="cemoji">🧪</span><span class="grow"><b>Neu in dieser Testfassung</b><small>Alle neuen Funktionen direkt ausprobieren</small></span>${ic('chev')}</button>` : ''}
+      <section class="card goalline"><div class="row"><b class="grow">Tagesziel</b><span>${today} von ${p.prefs.goal} Punkten</span></div>${bar(pct)}${pct >= 100 ? '<p>Geschafft, bravo! 🎉</p>' : ''}</section>
+      ${tip ? `<section class="card"><p class="label">Satz des Tages</p><div class="row"><p class="it grow">${esc(tip.ex_it)}</p>${sayBtn(tip.ex_it)}</div><p class="muted">${esc(tip.ex_de)}</p></section>` : ''}
     </main>${tabbar('home')}`;
   },
 
+  // Eine Frage pro Bildschirm. view.cfg sammelt die Antworten, view.step ist die aktuelle Frage.
+  wizard(p) {
+    const c = view.cfg, steps = stepsOf(c), i = Math.max(0, steps.indexOf(view.step)), st = steps[i];
+    const multi = (key, items, autoText) => `${card2('wAuto', `data-k="${key}"`, '✨', 'Bitte für mich auswählen', autoText, !c[key].length)}${items}`;
+    const body = {
+      min: () => ['Wie viel Zeit haben Sie gerade?', MINUTES.map(([v, t, d]) => card2('wSet', `data-k="min" data-v="${v}"`, ic('clock'), t, d, c.min === v)).join('')],
+      focus: () => ['Was möchten Sie üben?', FOCUS.map(([v, e, t, d]) => card2('wSet', `data-k="focus" data-v="${v}"`, e, t, d, c.focus === v)).join('')],
+      topics: () => ['Welche Grammatik?', multi('topics', ['Grundlagen', 'Verben', 'Sätze bauen'].map(g => `<h2>${g}</h2>` + TOPICS.filter(t => t.group === g).map(t => card2('wToggle', `data-k="topics" data-v="${t.id}"`, `<span class="lvtag">${t.level}</span>`, esc(t.title), `<span class="it2">${esc(t.it)}</span>`, c.topics.includes(t.id))).join('')).join(''), `Vorschlag: ${esc(nextTopic(p).title)}`)],
+      units: () => ['Welche Wörter?', multi('units', `${state.units.length ? '<h2>Aus dem Unterricht</h2>' + state.units.map(u => card2('wToggle', `data-k="units" data-v="${u.id}"`, esc(u.emoji), esc(u.title), `${u.vocab.length} Wörter`, c.units.includes(u.id))).join('') : ''}<h2>Themen</h2>${themes().map(u => card2('wToggle', `data-k="units" data-v="${u.id}"`, u.emoji, esc(u.title), esc(u.summary), c.units.includes(u.id))).join('')}${aiReady() ? `<section class="card accent"><h2>Eigenes Thema</h2><p>Die KI erstellt dazu eine neue Lektion.</p><label for="wish">Ihr Wunsch</label><input id="wish" type="text" maxlength="120" placeholder="z. B. beim Friseur"><button class="btn ghost" data-act="wish">Lektion erstellen</button></section>` : ''}`, 'Passend zu Ihrem Lernstand')],
+      play: () => ['Wie möchten Sie üben?', `<div class="grid2">${playsFor(p, c).map(([v, e, t, d]) => card2('wSet', `data-k="play" data-v="${v}"`, e, t, d, c.play === v)).join('')}</div>`],
+      diff: () => ['Wie fordernd soll es heute sein?', DIFF.map(([v, e, t, d]) => card2('wSet', `data-k="diff" data-v="${v}"`, e, t, d, c.diff === v)).join('')],
+    }[st]();
+    const needsNext = st === 'topics' || st === 'units';
+    return `<main class="page session wizard">
+      <header class="shead"><button class="close" data-act="wBack" aria-label="Eine Frage zurück">${ic('back')}</button><div class="pbar" role="progressbar" aria-valuenow="${i + 1}" aria-valuemin="0" aria-valuemax="${steps.length}"><i style="width:${Math.round(100 * (i + 1) / steps.length)}%"></i></div><span class="muted">${i + 1} von ${steps.length}</span></header>
+      <h1>${body[0]}</h1>${needsNext ? '<p class="muted">Sie können bis zu drei Themen antippen.</p>' : ''}<div class="choices">${body[1]}</div>
+      ${needsNext ? '<footer class="sfoot"><button class="btn primary huge" data-act="wNext">Weiter</button></footer>' : ''}
+    </main>`;
+  },
+
+  plan(p) {
+    const c = view.cfg, m = labelOf(MINUTES, c.min), pl = labelOf(PLAYS, c.play), d = labelOf(DIFF, c.diff);
+    const line = (step, icon, l, v) => `<button class="planrow" data-act="wEdit" data-step="${step}"><span class="cemoji">${icon}</span><span class="grow"><small>${l}</small><b>${esc(v)}</b></span><span class="edit">Ändern</span></button>`;
+    const what = c.focus === 'auto' ? recommend(p).title : cfgText(p, c);
+    const saved = p.presets.some(x => JSON.stringify(x.cfg) === JSON.stringify(c));
+    return `<main class="page session">
+      <button class="back" data-act="go" data-to="home">${ic('back')} Zurück</button><h1>Ihr Training ist bereit</h1>
+      <section class="card plan">${line('min', ic('clock'), 'Zeit', `etwa ${m[0]} Minuten`)}${line(c.focus === 'grammar' ? 'topics' : c.focus === 'words' ? 'units' : 'focus', labelOf(FOCUS, c.focus)[1], 'Inhalt', what)}${line('play', pl[1], 'Übungsart', pl[2])}${line('diff', d[1], 'Schwierigkeit', d[2])}</section>
+      <button class="btn ghost" data-act="savePreset" ${saved ? 'disabled' : ''}>${ic('star')} ${saved ? 'Als Lieblingstraining gemerkt' : 'Als Lieblingstraining merken'}</button>
+      <footer class="sfoot"><button class="btn primary huge" data-act="startPlan">${ic('play')} Training starten</button></footer></main>`;
+  },
+
+  practice(p) {
+    const g = (act, attrs, e, t, d) => `<button class="game" data-act="${act}" ${attrs}><span>${e}</span><b>${t}</b><small>${d}</small></button>`;
+    const play = (v, e, t, d) => g('quickPlay', `data-play="${v}"`, e, t, d), hard = hardCount(p);
+    return `<main class="page"><h1>Üben</h1>
+      <button class="btn primary huge" data-act="wizard">${ic('sliders')} Training zusammenstellen</button>
+      ${p.presets.length ? `<h2>Meine Lieblingstrainings</h2>${p.presets.map((x, i) => `<div class="preset"><button class="choice wide" data-act="startPreset" data-i="${i}"><span class="cicon">${ic('play')}</span><span class="grow"><b>${esc(cfgText(p, x.cfg))}</b><small>${x.cfg.min} Minuten, ${labelOf(PLAYS, x.cfg.play)[2]}</small></span></button><button class="del" data-act="delPreset" data-i="${i}" aria-label="Lieblingstraining entfernen">✕</button></div>`).join('')}` : ''}
+      <h2>Nach Thema</h2>
+      <button class="choice wide" data-act="go" data-to="topics"><span class="cicon">${ic('grammar')}</span><span class="grow"><b>Grammatik</b><small>${TOPICS.length} Themen mit kurzer Erklärung</small></span>${ic('chev')}</button>
+      <button class="choice wide" data-act="go" data-to="vocab"><span class="cicon">${ic('words')}</span><span class="grow"><b>Wortschatz</b><small>${themes().length} Themen für den Alltag</small></span>${ic('chev')}</button>
+      ${hard ? `<button class="choice wide" data-act="startHard"><span class="cemoji">🔁</span><span class="grow"><b>Was noch schwerfällt</b><small>${hard} ${hard === 1 ? 'Eintrag' : 'Einträge'} zum Festigen</small></span>${ic('chev')}</button>` : ''}
+      <h2>Spiele für zwischendurch</h2>
+      <div class="games">${g('memory', '', '🃏', 'Memory', 'Wortpaare finden')}${play('pairs', '🧦', 'Paare', 'Was gehört zusammen?')}${play('build', '🧩', 'Puzzeln', 'Wörter und Sätze legen')}${play('listen', '👂', 'Hören', 'Zuhören und verstehen')}${p.prefs.speakEx ? play('speak', '🗣️', 'Sprechen', 'Laut nachsprechen') : ''}${play('read', '📖', 'Geschichten', 'Lesen und verstehen')}${g('start', 'data-mode="verbs"', '🔤', 'Verben', 'Verbformen üben')}</div>
+    </main>${tabbar('practice')}`;
+  },
+
+  topics(p) {
+    return `<main class="page">${head('Grammatik')}<p>Tippen Sie auf ein Thema. Zuerst sehen Sie eine kurze Erklärung.</p>
+      ${['Grundlagen', 'Verben', 'Sätze bauen'].map(g => `<h2>${g}</h2>${TOPICS.filter(t => t.group === g).map(t => { const s = topicStat(p, t); return `<button class="choice wide" data-act="openTopic" data-id="${t.id}"><span class="lvtag" aria-label="Stufe ${t.level}">${t.level}</span><span class="grow"><b>${esc(t.title)}</b><small class="it2">${esc(t.it)}</small>${s.seen ? bar(s.pct) : ''}</span>${ic('chev')}</button>`; }).join('')}`).join('')}
+      <p class="muted">Die Zahl zeigt die Schwierigkeit von 1 bis 5.</p></main>${tabbar('practice')}`;
+  },
+
+  topic(p) {
+    const t = topicById(view.id), s = topicStat(p, t);
+    return `<main class="page">${head(esc(t.title), 'topics')}
+      ${ruleBox(t)}
+      <h2>Beispiele</h2>${t.items.slice(0, 4).map(x => { const it = x[1].replace(/___( ?)/, (m, sp) => (x[3].endsWith('\'') ? x[3] : x[3] + sp)); return `<div class="row ex"><div class="grow"><p class="it">${esc(it)}</p><p class="muted">${esc(x[2])}</p></div>${sayBtn(it, 'sm')}</div>`; }).join('')}
+      <p class="muted">${s.seen ? `${s.strong} von ${t.items.length} Sätzen sitzen schon.` : 'Dieses Thema ist noch neu für Sie.'}</p>
+      <button class="btn primary huge" data-act="startTopic" data-id="${t.id}">${ic('play')} ${p.prefs.min} Minuten üben</button>
+      <button class="btn ghost" data-act="planTopic" data-id="${t.id}">Zeit und Übungsart ändern</button></main>${tabbar('practice')}`;
+  },
+
+  vocab(p) {
+    return `<main class="page">${head('Wortschatz')}${themes().map(u => unitRow(p, u)).join('')}</main>${tabbar('practice')}`;
+  },
+
+  // Erste Einordnung nach dem Anlegen einer Person oder später aus den Einstellungen.
+  place(p) {
+    const o = [[1, '🌱', 'Ich fange gerade erst an', 'Einzelne Wörter kenne ich schon'], [2, '🌿', 'Ich kann einfache Sätze', 'Mich vorstellen, etwas bestellen'], [3, '🌳', 'Ich komme im Alltag zurecht', 'Kurze Gespräche in der Gegenwart'], [4, '🏛️', 'Ich kann auch von gestern erzählen', 'Die Vergangenheit ist mir vertraut']];
+    return `<main class="page session wizard"><h1>Wie gut können Sie schon Italienisch, ${esc(p.name)}?</h1><p>So passen die Übungen von Anfang an zu Ihnen. Sie können das jederzeit ändern.</p>
+      <div class="choices">${o.map(([v, e, t, d]) => card2('setLevel', `data-v="${v}"`, e, t, d)).join('')}</div>
+      <section class="card accent"><h2>Lieber kurz testen?</h2><p>${PLACE_LEN} kleine Aufgaben, etwa zwei Minuten. Fehler sind erlaubt und sogar hilfreich.</p><button class="btn primary" data-act="startPlace">Kurzen Test machen</button></section></main>`;
+  },
+
+  placed(p) {
+    const lv = levelName(p), rec = recommend(p);
+    return `<main class="page center session"><div class="logo">🎯</div><h1>Ihr Startpunkt steht fest</h1><section class="card"><div class="lvl">${LEVELS.map(l => `<i class="${l.n <= lv.n ? 'on' : ''}"></i>`).join('')}</div><h2>Stufe ${lv.n} von 5: ${lv.name}</h2><p>Die Übungen passen sich danach von selbst an.</p></section>
+      <section class="card accent"><p class="label">Mein Vorschlag für den Anfang</p><h2>${esc(rec.title)}</h2></section>
+      <button class="btn primary huge" data-act="startToday">${ic('play')} Gleich beginnen</button><button class="btn ghost" data-act="go" data-to="home">Zur Startseite</button></main>`;
+  },
+
+  news(p) {
+    const n = (act, attrs, e, t, d) => `<button class="choice wide" data-act="${act}" ${attrs}><span class="cemoji">${e}</span><span class="grow"><b>${t}</b><small>${d}</small></span>${ic('chev')}</button>`;
+    return `<main class="page">${head('Neu in dieser Testfassung', 'home')}<p>Diese Seite sehen nur Sie in der Testansicht. Tippen Sie auf eine Funktion, um sie auszuprobieren.</p>
+      ${n('wizard', '', '🎛️', 'Training zusammenstellen', 'Zeit, Inhalt, Übungsart und Schwierigkeit wählen')}${n('go', 'data-to="place"', '🎯', 'Einstufung', 'Selbst einschätzen oder kurz testen')}${n('startToday', '', '✨', 'Tagesempfehlung', 'Die App wählt selbst aus')}${n('go', 'data-to="topics"', '🧱', 'Grammatikbibliothek', `${TOPICS.length} Themen mit Erklärung`)}${n('go', 'data-to="vocab"', '💬', 'Wortschatz', `${themes().length} Themen`)}${n('quickPlay', 'data-play="build"', '🧩', 'Puzzeln', 'Wörter aus Buchstaben und Sätze legen')}${n('quickPlay', 'data-play="read"', '📖', 'Geschichten', `${allStories().length} kleine Texte mit Fragen`)}
+      <p class="muted">Auch neu: Ein Tipp in vielen Aufgaben, das Weitermachen nach einer Unterbrechung und die Rückmeldung am Ende einer Übung.</p></main>${tabbar('home')}`;
+  },
+
   units(p) {
-    const row = u => `<button class="unit" data-act="openUnit" data-id="${u.id}"><span class="uemoji">${esc(u.emoji)}</span><span class="grow"><b>${esc(u.title)}</b><small>${u.vocab.length} Wörter${u.created ? ' · ' + new Date(u.created).toLocaleDateString('de-DE') : ''}</small><span class="bar"><i style="width:${unitProgress(p, u)}%"></i></span></span><span class="chev">›</span></button>`;
     return `<main class="page">
       <h1>Mein Unterricht</h1>
-      <button class="btn primary huge" data-act="go" data-to="upload">📷 Neue Unterlagen hinzufügen</button>
+      <button class="btn primary huge" data-act="go" data-to="upload">${ic('camera')} Neue Unterlagen hinzufügen</button>
       <h2>Eigene Lektionen</h2>
-      ${state.units.length ? state.units.map(row).join('') : '<p class="muted">Noch keine eigenen Lektionen. Fotografieren Sie die Unterlagen aus Ihrer letzten Stunde.</p>'}
-      <h2>Grundlagen</h2>
-      ${STARTER.map(row).join('')}
+      ${state.units.length ? state.units.map(u => unitRow(p, u)).join('') : '<p class="muted">Noch keine eigenen Lektionen. Fotografieren Sie die Unterlagen aus Ihrer letzten Stunde.</p>'}
+      <button class="choice wide" data-act="go" data-to="vocab"><span class="cicon">${ic('words')}</span><span class="grow"><b>Fertige Wortschatzthemen</b><small>Üben ohne eigene Unterlagen</small></span>${ic('chev')}</button>
     </main>${tabbar('units')}`;
   },
 
@@ -1205,10 +2049,10 @@ const views = {
     if (!u) return views.units(p);
     const dots = v => { const b = p.items[wordId(v.it)]?.box ?? -1; return `<span class="dots" aria-label="Lernstand">${[1, 3, 5].map(n => `<i class="${b >= n ? 'on' : ''}"></i>`).join('')}</span>`; };
     return `<main class="page">
-      <button class="back" data-act="go" data-to="units">‹ Zurück</button>
+      <button class="back" data-act="go" data-to="${u.builtin ? 'vocab' : 'units'}">${ic('back')} Zurück</button>
       <h1>${esc(u.emoji)} ${esc(u.title)}</h1>
       <p>${esc(u.summary)}</p>
-      <button class="btn primary huge" data-act="start" data-mode="mix" data-unit="${u.id}">▶ Diese Lektion üben</button>
+      <button class="btn primary huge" data-act="startUnit" data-id="${u.id}">${ic('play')} ${p.prefs.min} Minuten üben</button>
       ${(u.stories || []).map((s, i) => `<button class="btn ghost" data-act="story" data-id="${u.id}" data-i="${i}">📖 Geschichte: ${esc(s.title)}</button>`).join('')}
       ${u.builtin ? '' : `<button class="btn ghost" data-act="more" data-id="${u.id}">✨ Neue, weiterführende Aufgaben erzeugen</button>`}
       ${(u.grammar || []).map(g => `<section class="card"><p class="label">Grammatik</p><h2>${esc(g.title)}</h2><p>${esc(g.text)}</p>${g.examples.map(x => `<div class="row ex"><div class="grow"><p class="it">${esc(x.it)}</p><p class="muted">${esc(x.de)}</p></div>${sayBtn(x.it)}</div>`).join('')}</section>`).join('')}
@@ -1223,7 +2067,7 @@ const views = {
   upload() {
     const direct = canSendPhotos();
     return `<main class="page">
-      <button class="back" data-act="go" data-to="units">‹ Zurück</button>
+      <button class="back" data-act="go" data-to="units">${ic('back')} Zurück</button>
       <h1>Neue Unterlagen</h1>
       <p>Fotografieren Sie Arbeitsblätter, Grammatikübersichten oder Ihre Notizen aus der letzten Stunde. Achten Sie auf gutes Licht und darauf, dass das ganze Blatt zu sehen ist.</p>
       ${direct ? `<p class="status ok">${aiStatus()}</p>
@@ -1251,34 +2095,18 @@ const views = {
 
   pasteMore() {
     const u = unitById(view.id);
-    return `<main class="page"><button class="back" data-act="openUnit" data-id="${u.id}">‹ Zurück</button><h1>Neue Aufgaben</h1><p>Zu „${esc(u.title)}“ entstehen neue, weiterführende Aufgaben, passend zu Ihrem Niveau.</p>${pasteBlock('more', u.id, 'Über die Claude-App')}</main>${tabbar('units')}`;
-  },
-
-  games(p) {
-    const g = (act, attrs, e, t, d) => `<button class="game" data-act="${act}" ${attrs}><span>${e}</span><b>${t}</b><small>${d}</small></button>`;
-    return `<main class="page">
-      <h1>Spiele und Training</h1>
-      <p>Kurze Übungen für zwischendurch. Jede dauert nur wenige Minuten.</p>
-      <div class="games">
-        ${g('memory', '', '🃏', 'Memory', 'Wortpaare finden')}
-        ${g('start', 'data-mode="verbs"', '🔤', 'Verb-Trainer', 'Verbformen üben')}
-        ${g('start', 'data-mode="listen"', '👂', 'Hör-Training', 'Zuhören und verstehen')}
-        ${g('start', 'data-mode="order"', '🧩', 'Satzbau', 'Wörter in die richtige Reihenfolge')}
-        ${p.prefs.speakEx ? g('start', 'data-mode="speak"', '🎤', 'Aussprache', 'Laut nachsprechen') : ''}
-        ${g('start', 'data-mode="review"', '🔁', 'Wiederholen', 'Gelernte Wörter auffrischen')}
-      </div>
-    </main>${tabbar('games')}`;
+    return `<main class="page"><button class="back" data-act="openUnit" data-id="${u.id}">${ic('back')} Zurück</button><h1>Neue Aufgaben</h1><p>Zu „${esc(u.title)}“ entstehen neue, weiterführende Aufgaben, passend zu Ihrem Niveau.</p>${pasteBlock('more', u.id, 'Über die Claude-App')}</main>${tabbar('units')}`;
   },
 
   memory() {
     return `<main class="page session">
-      <header class="shead"><button class="close" data-act="go" data-to="games" aria-label="Beenden">✕</button><b>Memory</b><span class="muted">${M.moves} Züge</span></header>
+      <header class="shead"><button class="close" data-act="go" data-to="practice" aria-label="Beenden">✕</button><b>Memory</b><span class="muted">${M.moves} Züge</span></header>
       <p class="muted center">Finden Sie das italienische Wort und seine deutsche Bedeutung.</p>
       <div class="memory">${M.cards.map((c, i) => {
         const open = M.open.includes(i) || M.found.has(c.pair);
         return `<button class="mcard ${open ? 'open' : ''} ${M.found.has(c.pair) ? 'found' : ''} ${c.lang}" data-act="flip" data-i="${i}" ${open ? '' : 'aria-label="Verdeckte Karte"'}>${open ? esc(c.text) : '?'}</button>`;
       }).join('')}</div>
-      ${M.found.size === M.cards.length / 2 ? `<div class="card center"><h2>🎉 Geschafft in ${M.moves} Zügen!</h2><p>+20 Punkte</p><button class="btn primary" data-act="memory">Noch einmal</button><button class="btn ghost" data-act="go" data-to="games">Zurück</button></div>` : ''}
+      ${M.found.size === M.cards.length / 2 ? `<div class="card center"><h2>🎉 Geschafft in ${M.moves} Zügen!</h2><p>+20 Punkte</p><button class="btn primary" data-act="memory">Noch einmal</button><button class="btn ghost" data-act="go" data-to="practice">Zurück</button></div>` : ''}
     </main>`;
   },
 
@@ -1324,11 +2152,12 @@ const views = {
       </section>
       <section class="card"><h2>Lernen</h2>
         <p class="label">Tagesziel</p>${seg('goal', [[30, 'Gemütlich'], [50, 'Normal'], [80, 'Fleißig']], p.prefs.goal)}
-        <p class="label">Länge einer Lerneinheit</p>${seg('len', [[6, 'Kurz'], [10, 'Mittel'], [14, 'Lang']], p.prefs.len)}
+        <p class="label">Übliche Lernzeit</p>${seg('min', [[5, '5 Min.'], [10, '10 Min.'], [15, '15 Min.']], p.prefs.min)}
         <p class="label">Ausspracheübungen</p>${seg('speakEx', [[true, 'An'], [false, 'Aus']], p.prefs.speakEx)}
         <p class="label">Schwierigkeit</p>${seg('auto', [[true, 'Automatisch anpassen'], [false, 'Selbst festlegen']], p.auto)}
         ${seg('level', LEVELS.map(l => [l.n, l.n]), Math.round(p.level))}
         <p class="muted">Aktuell Stufe ${levelName(p).n}: ${levelName(p).name}</p>
+        <button class="btn ghost" data-act="go" data-to="place">Einstufung wiederholen</button>
       </section>
       <section class="card"><h2>KI-Zugang für Fotos</h2>
         <p class="status ${aiReady() ? 'ok' : ''}">${aiStatus()}</p>
@@ -1365,11 +2194,13 @@ const views = {
         <div class="tile"><b>${r.right}/${r.total}</b><small>beim ersten Mal richtig</small></div>
         <div class="tile"><b>🔥 ${liveStreak(p)}</b><small>Tage in Folge</small></div>
       </div>
+      ${r.parts.length > 1 ? `<section class="card">${r.parts.map(([l, a, b]) => `<div class="row"><b>${l}</b><span class="grow">${bar(Math.round(100 * a / b))}</span><span>${a} von ${b}</span></div>`).join('')}</section>` : ''}
       ${r.levelMsg ? `<p class="card">${r.levelMsg}</p>` : ''}
       ${r.badges.map(b => `<div class="card accent"><h2>${b.emoji} Neues Abzeichen: ${b.name}</h2><p>${b.text}</p></div>`).join('')}
       ${r.wrong.length ? `<section class="card left"><h2>Zum Merken</h2>${r.wrong.map(w => `<div class="row ex"><p class="it grow">${esc(w)}</p>${sayBtn(w, 'sm')}</div>`).join('')}</section>` : ''}
-      <button class="btn primary huge" data-act="again">Noch eine Runde</button>
-      <button class="btn ghost" data-act="go" data-to="home">Fertig für jetzt</button>
+      ${r.rated ? '<p class="card">Danke, das merke ich mir für das nächste Mal.</p>' : `<section class="card"><h2>Wie war es?</h2><div class="seg">${[['0.4', 'Zu leicht'], ['0', 'Genau richtig'], ['-0.4', 'Zu schwer']].map(([v, l]) => `<button data-act="rate" data-v="${v}">${l}</button>`).join('')}</div></section>`}
+      <button class="btn primary huge" data-act="go" data-to="home">Fertig für heute</button>
+      <button class="btn ghost" data-act="again">Noch eine Runde</button>
     </main>`;
   },
 };
@@ -1377,13 +2208,23 @@ const views = {
 // ---------- Lerneinheit ----------
 function startSession(title, list, opts = {}) {
   if (!list.length) { toast('Dafür gibt es noch nicht genug Wörter. Lernen Sie zuerst ein paar Wörter unter „Heute“.'); return; }
-  S = { title, list, i: 0, right: 0, total: 0, xp: 0, wrong: [], opts, startLevel: profile().level };
-  resetAnswer();
+  S = { title, list, i: 0, right: 0, total: 0, xp: 0, wrong: [], parts: { w: [0, 0], g: [0, 0] }, opts, startLevel: profile().level };
+  resetAnswer(); keep();
   go('session');
 }
 
+// Merkt sich die laufende Übung, damit man nach einer Unterbrechung an derselben Stelle weitermachen kann.
+function keep() { const p = profile(); if (p) { p.resume = S && S.i < S.list.length ? { at: Date.now(), S: { ...S, listening: false } } : null; save(); } }
+
+function train(cfg, title) {
+  const p = profile(), list = buildTraining(p, cfg);
+  if (!list.length) { toast('Dafür gibt es noch nicht genug Material. Bitte ein anderes Thema wählen.'); return; }
+  startSession(title || (cfg.focus === 'auto' ? 'Tagesübung' : cfgText(p, cfg)), list, { cfg });
+}
+
 function resetAnswer() {
-  Object.assign(S, { phase: 'ask', sel: null, text: '', placed: [], fb: null, heard: '', listening: false, showDe: false, m: { left: null, done: [], miss: false, bad: null } });
+  S.t0 = Date.now();
+  Object.assign(S, { phase: 'ask', sel: null, text: '', placed: [], fb: null, heard: '', listening: false, showDe: false, tip: false, m: { left: null, done: [], miss: false, bad: null } });
   const ex = S.list[S.i];
   if (ex?.k === 'match') S.m.right = shuffle(ex.pairs.map((_, i) => i));
   S.spoken = false;
@@ -1398,7 +2239,7 @@ function autoSpeak() {
 }
 
 function sessionView(p) {
-  const ex = S.list[S.i], done = Math.round(100 * S.i / S.list.length);
+  const ex = S.list[S.i], done = Math.round(100 * S.i / (S.opts.place ? PLACE_LEN : S.list.length));
   const opts = (list) => `<div class="opts">${list.map((o, i) => {
     let c = S.sel === i ? 'sel' : '';
     if (S.phase === 'fb') c = i === ex.ans || o === ex.ans ? 'good' : S.sel === i ? 'bad' : '';
@@ -1418,6 +2259,12 @@ function sessionView(p) {
       <div class="row"><button class="btn ghost" data-act="say" data-text="${esc(ex.it)}">🔊 Vorlesen</button><button class="btn ghost" data-act="saySlow" data-text="${esc(ex.it)}">🐢 Langsam</button></div>
       ${S.showDe ? `<p class="muted">${esc(ex.de)}</p>` : `<button class="btn ghost" data-act="showDe">Übersetzung zeigen</button>`}</div>`;
     footer = `<button class="btn primary huge" data-act="next">Weiter${S.list[S.i + 1] ? ' zu den Fragen' : ''}</button>`;
+  } else if (ex.k === 'rule') {
+    body = `<p class="task">So funktioniert es</p><h1>${esc(ex.t.title)}</h1>${ruleBox(ex.t)}`;
+    footer = `<button class="btn primary huge" data-act="next">Verstanden, weiter</button>`;
+  } else if (ex.k === 'tf') {
+    body = `<p class="task">Ist dieser Satz richtig?</p><div class="prompt col"><div class="row centerrow"><h2 class="it">${esc(ex.it)}</h2>${sayBtn(ex.it, 'sm')}</div><p class="muted">Gemeint ist: ${esc(ex.de)}</p></div>${opts(ex.opts)}`;
+    canCheck = S.sel !== null;
   } else if (ex.k === 'mc') {
     body = `<p class="task">${esc(ex.sub || 'Wählen Sie die richtige Antwort')}</p>
       <div class="prompt">${ex.emoji ? `<span class="pemoji">${esc(ex.emoji)}</span>` : ''}<h2 class="${ex.big ? 'it xl' : ''}">${esc(ex.q)}</h2>${ex.say ? sayBtn(ex.say) : ''}</div>${opts(ex.opts)}`;
@@ -1428,12 +2275,12 @@ function sessionView(p) {
   } else if (ex.k === 'cloze') {
     const fill = S.phase === 'fb' ? ex.ans : ex.opts ? (S.sel !== null ? ex.opts[S.sel] : '') : S.text;
     const [a, b] = ex.sent.split('___');
-    body = `<p class="task">${esc(ex.title || 'Was passt in die Lücke?')}</p><div class="prompt col"><h2 class="it">${esc(a)}<span class="gap ${S.phase === 'fb' ? 'filled' : ''}">${esc(fill) || '&nbsp;'}</span>${esc(b || '')}</h2>${ex.de ? `<p class="muted">${esc(ex.de)}</p>` : ''}</div>${ex.opts ? opts(ex.opts) : input('Fehlendes Wort')}`;
+    body = `<p class="task">${esc(ex.title || 'Was passt in die Lücke?')}</p><div class="prompt col"><h2 class="it">${esc(a)}<span class="gap ${S.phase === 'fb' ? 'filled' : ''}">${esc(fill) || '&nbsp;'}</span>${esc(b || '')}</h2>${ex.de ? `<p class="muted">${esc(ex.de)}</p>` : ''}${ex.base && !ex.opts ? `<p class="base">Grundform: <b>${esc(ex.base)}</b></p>` : ''}</div>${ex.opts ? opts(ex.opts) : input('Fehlendes Wort')}`;
     canCheck = ex.opts ? S.sel !== null : S.text.trim() !== '';
   } else if (ex.k === 'order') {
     const used = new Set(S.placed);
-    body = `<p class="task">Bilden Sie den Satz auf Italienisch</p><div class="prompt"><h2>${esc(ex.de)}</h2></div>
-      <div class="line" aria-label="Ihr Satz">${S.placed.map((bi, pos) => `<button class="tok" data-act="unplace" data-pos="${pos}" ${S.phase === 'fb' ? 'disabled' : ''}>${esc(ex.bank[bi])}</button>`).join('') || '<span class="muted">Tippen Sie unten auf die Wörter</span>'}</div>
+    body = `<p class="task">${ex.join === '' ? 'Legen Sie das Wort aus den Buchstaben' : 'Bilden Sie den Satz auf Italienisch'}</p><div class="prompt">${ex.emoji ? `<span class="pemoji">${esc(ex.emoji)}</span>` : ''}<h2>${esc(ex.de)}</h2></div>
+      <div class="line" aria-label="Ihr Satz">${S.placed.map((bi, pos) => `<button class="tok" data-act="unplace" data-pos="${pos}" ${S.phase === 'fb' ? 'disabled' : ''}>${esc(ex.bank[bi])}</button>`).join('') || `<span class="muted">Tippen Sie unten auf die ${ex.join === '' ? 'Buchstaben' : 'Wörter'}</span>`}</div>
       <div class="bank">${ex.bank.map((t, bi) => `<button class="tok ${used.has(bi) ? 'used' : ''}" data-act="place" data-i="${bi}" ${used.has(bi) || S.phase === 'fb' ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>`;
     canCheck = S.placed.length > 0;
   } else if (ex.k === 'type') {
@@ -1452,6 +2299,8 @@ function sessionView(p) {
     footer = S.phase === 'fb' ? null : `<button class="btn primary huge" data-act="spoke">Ich habe es laut gesprochen</button>`;
   }
 
+  if (S.opts.place && S.phase === 'ask') footer = `<button class="btn ghost" data-act="dunno">Das weiß ich nicht</button><button class="btn primary huge" data-act="check" ${canCheck ? '' : 'disabled'}>Prüfen</button>`;
+  const tip = S.phase === 'ask' && ex.tip ? (S.tip ? `<p class="tipbox">💡 ${esc(ex.tip)}</p>` : '<button class="btn ghost slim tipbtn" data-act="tip">💡 Tipp zeigen</button>') : '';
   if (footer === null) {
     footer = S.phase === 'fb' ? '' : `<button class="btn primary huge" data-act="check" ${canCheck ? '' : 'disabled'}>Prüfen</button>`;
   }
@@ -1466,14 +2315,14 @@ function sessionView(p) {
     </div>` : '';
 
   return `<main class="page session">
-    <header class="shead"><button class="close" data-act="quit" aria-label="Lerneinheit beenden">✕</button><div class="pbar" role="progressbar" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="100"><i style="width:${done}%"></i></div><span class="muted">${S.i + 1}/${S.list.length}</span></header>
-    <section class="exercise">${body}</section>
+    <header class="shead"><button class="close" data-act="quit" aria-label="Lerneinheit beenden">✕</button><div class="pbar" role="progressbar" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="100"><i style="width:${done}%"></i></div><span class="muted">${S.i + 1} von ${S.opts.place ? PLACE_LEN : S.list.length}</span></header>
+    <section class="exercise">${body}${tip}</section>
     <footer class="sfoot">${footer}</footer>${panel}
   </main>`;
 }
 
 function taskText(ex) {
-  if (ex.k === 'mc') return ex.q; if (ex.k === 'listen') return 'Hörverstehen: ' + ex.audio;
+  if (ex.k === 'mc') return ex.q; if (ex.k === 'tf') return 'Ist der Satz richtig? ' + ex.it; if (ex.k === 'listen') return 'Hörverstehen: ' + ex.audio;
   if (ex.k === 'cloze') return ex.sent + (ex.de ? ' (' + ex.de + ')' : ''); if (ex.k === 'order' || ex.k === 'type') return 'Übersetze: ' + ex.de;
   return ex.it || '';
 }
@@ -1482,39 +2331,44 @@ function settle(ok, { correct = '', given = '', note = '', showCorrect = false }
   const p = profile(), ex = S.list[S.i];
   S.phase = 'fb';
   S.fb = { ok, correct, given, note, showCorrect, explain: ex.explain || '', say: ex.say || ex.sayAfter || ex.reveal || (ex.k === 'type' ? ex.ans : ''), task: taskText(ex) };
-  if (!ex.retry) { S.total++; if (ok) S.right++; }
+  if (!ex.retry) { S.total++; if (ok) S.right++; const q = S.parts[ex.part || 'w']; q[1]++; if (ok) q[0]++; }
   p.answers++; if (ok) p.correct++;
-  S.xp += ok ? (ex.retry ? 5 : 10) : 2;
-  (ex.items || []).forEach(id => grade(p, id, ok));
+  S.xp += ok ? (ex.retry || S.tip ? 5 : 10) : 2;
+  if (!S.opts.place) (ex.items || []).forEach(id => grade(p, id, ok));
   if (ex.xid) p.done[ex.xid] = (p.done[ex.xid] || 0) + 1;
-  if (p.auto) p.level = Math.max(1, Math.min(5, p.level + (ok ? 0.05 : -0.12)));
+  if (S.opts.place) { S.est = Math.max(1, Math.min(5, S.est + placeStep(ok, S.i))); S.used.push(ex.items[0]); }
+  else if (p.auto) p.level = Math.max(1, Math.min(5, p.level + (ok ? 0.05 : -0.12)));
   if (!ok) {
     if (correct && !S.wrong.includes(correct)) S.wrong.push(correct);
-    if (!ex.retry) S.list.push({ ...ex, retry: true });
+    if (!ex.retry && !S.opts.place) S.list.push({ ...ex, retry: true });
   }
-  ding(ok); save(); render();
+  ding(ok); keep(); render();
   const say = S.fb.say;
   if (say && ex.k !== 'listen') setTimeout(() => { if (S && S.list[S.i] === ex) speak(say); }, 350);
 }
 
 function check() {
   const ex = S.list[S.i];
-  if (ex.k === 'mc' || ex.k === 'listen') settle(S.sel === ex.ans, { correct: ex.opts[ex.ans], given: ex.opts[S.sel] });
+  if (ex.k === 'tf') settle(S.sel === ex.ans, { correct: ex.full, given: ex.opts[S.sel], showCorrect: ex.ans === 1 });
+  else if (ex.k === 'mc' || ex.k === 'listen') settle(S.sel === ex.ans, { correct: ex.opts[ex.ans], given: ex.opts[S.sel] });
   else if (ex.k === 'cloze') {
-    const full = ex.sent.replace('___', ex.ans);
+    const full = ex.full || ex.sent.replace('___', ex.ans);
     if (ex.opts) settle(ex.opts[S.sel] === ex.ans, { correct: full, given: ex.opts[S.sel] });
     else { const r = checkTyped(S.text, ex.ans); settle(r.ok, { correct: full, given: S.text, note: r.note, showCorrect: !!r.note }); }
   } else if (ex.k === 'order') {
-    const given = S.placed.map(i => ex.bank[i]).join(' '), correct = ex.tokens.join(' ');
+    const sep = ex.join ?? ' ', given = S.placed.map(i => ex.bank[i]).join(sep), correct = ex.tokens.join(sep);
     settle(given === correct, { correct, given });
   } else if (ex.k === 'type') { const r = checkTyped(S.text, ex.ans); settle(r.ok, { correct: ex.ans, given: S.text, note: r.note, showCorrect: !!r.note }); }
 }
 
 function next() {
   window.speechSynthesis?.cancel?.();
+  const p = profile(), sec = (Date.now() - S.t0) / 1000;
+  if (sec > 2) p.pace = p.pace * 0.93 + Math.min(80, sec) * 0.07;   // eigenes Tempo, damit die Minutenangabe stimmt
   S.i++;
+  if (S.opts.place && S.i < PLACE_LEN) S.list.push(placeExercise(S.est, S.used));
   if (S.i >= S.list.length) return finish();
-  resetAnswer(); render(); window.scrollTo(0, 0);
+  resetAnswer(); keep(); render(); window.scrollTo(0, 0);
 }
 
 function awardBadges(p) {
@@ -1525,6 +2379,9 @@ function awardBadges(p) {
 
 function finish() {
   const p = profile(), acc = S.total ? S.right / S.total : 1;
+  p.resume = null;
+  if (S.opts.place) { p.level = Math.max(1, Math.min(4.8, S.est)); p.placed = true; p.auto = true; touchDay(p, S.xp); save(); S = null; go('placed'); return; }
+  S.list.filter(e => e.k === 'read').forEach(e => { p.read[e.title] = (p.read[e.title] || 0) + 1; });
   const xp = S.xp + 10;
   p.sessions++;
   if (S.total >= 4 && S.right === S.total) p.perfect++;
@@ -1533,7 +2390,7 @@ function finish() {
   const a = Math.round(S.startLevel), b = Math.round(p.level);
   const levelMsg = b > a ? `📈 Sie werden besser! Die Aufgaben werden jetzt etwas anspruchsvoller (Stufe ${b}: ${LEVELS[b - 1].name}).`
     : b < a ? `🌿 Wir gehen einen Schritt zurück und festigen die Grundlagen (Stufe ${b}: ${LEVELS[b - 1].name}). Das ist völlig in Ordnung.` : '';
-  lastSummary = { xp, right: S.right, total: S.total, wrong: S.wrong.slice(0, 6), badges: awardBadges(p), levelMsg, opts: S.opts };
+  lastSummary = { xp, right: S.right, total: S.total, wrong: S.wrong.slice(0, 6), badges: awardBadges(p), levelMsg, opts: S.opts, parts: [['Wörter', ...S.parts.w], ['Grammatik', ...S.parts.g]].filter(x => x[2]) };
   save(); S = null; go('summary');
 }
 
@@ -1541,6 +2398,14 @@ function launch(mode, unitId) {
   const p = profile();
   const titles = { mix: 'Lernen', review: 'Wiederholen', listen: 'Hör-Training', order: 'Satzbau', speak: 'Aussprache', verbs: 'Verb-Trainer' };
   startSession(titles[mode], buildSession(p, { mode, unitIds: unitId ? [unitId] : null }), { mode, unitId });
+}
+
+function wizardNext() {
+  const steps = stepsOf(view.cfg), i = steps.indexOf(view.step), c = view.cfg;
+  // Beim Ändern eines einzelnen Punktes geht es zurück zur Übersicht, außer der neue Inhalt braucht noch eine Themenwahl.
+  const follow = view.step === 'focus' && ['topics', 'units'].includes(steps[i + 1]) || view.step === 'topics' && steps[i + 1] === 'units';
+  if (view.edit && !follow || i === steps.length - 1) go('plan', { cfg: c });
+  else go('wizard', { cfg: c, step: steps[i + 1], edit: view.edit });
 }
 
 // ---------- Fotos ----------
@@ -1630,11 +2495,62 @@ const actions = {
     const name = document.getElementById('pname').value.trim();
     if (!name) { toast('Bitte einen Vornamen eintragen.'); return; }
     const p = newProfile(name, AVATARS[view.av || 0]);
-    state.profiles.push(p); state.current = p.id; save(); go('home');
+    state.profiles.push(p); state.current = p.id; save(); go('place');
   },
   pickProfile: el => { state.current = el.dataset.id; save(); go('home'); },
   start: el => launch(el.dataset.mode, el.dataset.unit),
-  again: () => { const o = lastSummary.opts; if (o.mode) launch(o.mode, o.unitId); else go('home'); },
+  again: () => { const o = lastSummary.opts; if (o.cfg) train(o.cfg); else if (o.mode) launch(o.mode, o.unitId); else go('home'); },
+  // Tagesempfehlung und Trainingsassistent
+  startToday: () => { const p = profile(), rec = recommend(p); train(rec.cfg, rec.title); },
+  quickMin: el => { profile().prefs.min = +el.dataset.m; save(); render(); },
+  resume: () => { const p = profile(); if (!p.resume) return; S = p.resume.S; S.t0 = Date.now(); S.spoken = false; go('session'); },
+  wizard: () => go('wizard', { cfg: freshCfg(profile()), step: 'min', edit: false }),
+  wSet: el => {
+    const c = view.cfg, k = el.dataset.k, v = k === 'min' || k === 'diff' ? +el.dataset.v : el.dataset.v;
+    c[k] = v;
+    if (!playsFor(profile(), c).some(x => x[0] === c.play)) c.play = 'mix';
+    wizardNext();
+  },
+  wToggle: el => { const l = view.cfg[el.dataset.k], v = el.dataset.v, i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else if (l.length >= 3) { toast('Bitte höchstens drei Themen auswählen.'); return; } else l.push(v); render(); },
+  wAuto: el => { view.cfg[el.dataset.k] = []; wizardNext(); },
+  wNext: () => wizardNext(),
+  wBack: () => { const st = stepsOf(view.cfg), i = st.indexOf(view.step); if (view.edit) go('plan', { cfg: view.cfg }); else if (i > 0) go('wizard', { ...view, step: st[i - 1] }); else go('home'); },
+  wEdit: el => go('wizard', { cfg: view.cfg, step: el.dataset.step, edit: true }),
+  startPlan: () => train(view.cfg),
+  savePreset: () => { const p = profile(); p.presets.unshift({ cfg: JSON.parse(JSON.stringify(view.cfg)) }); p.presets = p.presets.slice(0, 5); save(); render(); toast('Gemerkt. Sie finden es unter „Üben“.'); },
+  startPreset: el => train(profile().presets[+el.dataset.i].cfg),
+  delPreset: async el => { if (await confirmBox('Dieses Lieblingstraining entfernen?', 'Entfernen')) { profile().presets.splice(+el.dataset.i, 1); save(); render(); } },
+  quickPlay: el => train({ ...freshCfg(profile()), min: 5, focus: 'words', play: el.dataset.play }, labelOf(PLAYS, el.dataset.play)[2]),
+  startHard: () => train({ ...freshCfg(profile()), focus: 'hard' }),
+  openTopic: el => go('topic', { id: el.dataset.id }),
+  startTopic: el => train({ ...freshCfg(profile()), focus: 'grammar', topics: [el.dataset.id] }),
+  planTopic: el => go('plan', { cfg: { ...freshCfg(profile()), focus: 'grammar', topics: [el.dataset.id] } }),
+  startUnit: el => train({ ...freshCfg(profile()), focus: 'words', units: [el.dataset.id] }),
+  wish: async () => {
+    const wish = document.getElementById('wish').value.trim(), cfg = view.cfg, edit = view.edit;
+    if (!wish) { toast('Bitte zuerst einen Wunsch eintragen.'); return; }
+    busy(['Ich stelle passende Wörter zusammen …', 'Ich denke mir Aufgaben aus …', 'Ich schreibe eine kleine Geschichte …', 'Gleich fertig …']);
+    try {
+      const u = toUnit(await wishUnit(wish, profile().level));
+      if (u.vocab.length < 4) throw new Error('Dazu ist leider keine Lektion entstanden. Bitte anders formulieren.');
+      state.units.unshift(u); cfg.units = [u.id]; save(); go('wizard', { cfg, step: 'units', edit }); toast(`„${u.title}“ ist fertig und ausgewählt.`);
+    } catch (e) { toast(e.message || 'Das hat leider nicht geklappt.', 6000); }
+    finally { unbusy(); }
+  },
+  setLevel: el => { const p = profile(); p.level = +el.dataset.v + 0.2; p.placed = true; p.auto = true; save(); go('placed'); },
+  startPlace: () => { const p = profile(); startSession('Einstufung', [placeExercise(2, [])], { place: true }); S.est = 2; S.used = []; keep(); render(); },
+  dunno: () => settle(false, { correct: S.list[S.i].full }),
+  tip: () => { S.tip = true; render(); },
+  rate: el => { const p = profile(), v = +el.dataset.v; if (p.auto) p.level = Math.max(1, Math.min(5, p.level + v)); lastSummary.rated = true; save(); render(); },
+  demo: () => {
+    const p = newProfile('Maria', '🌻'); p.level = 2.2; p.placed = true; state.profiles.push(p); state.current = p.id;
+    const now = Date.now();
+    themes().slice(0, 3).flatMap(u => u.vocab.slice(0, 7)).forEach((v, i) => { p.items[wordId(v.it)] = { box: i % 5, due: now + (i % 4 - 1) * 864e5, ok: 1 + i % 4, ko: i % 3 }; });
+    [0, 1, 2, 3, 4].forEach(i => { p.items['g:ess:' + i] = { box: i % 3, due: now, ok: 1, ko: i % 2 }; });
+    for (let i = 1; i <= 4; i++) p.days[dayKey(new Date(now - i * 864e5))] = [60, 30, 80, 50][i - 1];
+    Object.assign(p, { xp: 220, streak: 4, best: 4, lastDay: dayKey(new Date(now - 864e5)), sessions: 4, answers: 60, correct: 47 });
+    awardBadges(p); save(); go('home');
+  },
   openUnit: el => go('unit', { id: el.dataset.id }),
   story: el => { const u = unitById(el.dataset.id); startSession('Geschichte', storyExercises(u.stories[+el.dataset.i]), {}); },
   more: el => more(el.dataset.id),
@@ -1720,12 +2636,12 @@ const actions = {
     Object.assign(p, n, { id: p.id }); save(); go('home');
   },
   // Lerneinheit
-  quit: async () => { if (await confirmBox('Lerneinheit beenden? Die bisherigen Antworten bleiben gespeichert.', 'Beenden')) { window.speechSynthesis?.cancel?.(); S = null; go('home'); } },
+  quit: async () => { if (await confirmBox('Übung unterbrechen? Sie können später an derselben Stelle weitermachen.', 'Unterbrechen')) { window.speechSynthesis?.cancel?.(); keep(); S = null; go('home'); } },
   sel: el => { S.sel = +el.dataset.i; render(); },
   check, next,
   showDe: () => { S.showDe = true; render(); },
   accent: el => { const inp = document.getElementById('answer'); S.text = (inp.value || '') + el.dataset.c; render(); const n = document.getElementById('answer'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); },
-  place: el => { S.placed.push(+el.dataset.i); speak(S.list[S.i].bank[+el.dataset.i]); render(); },
+  place: el => { const ex = S.list[S.i]; S.placed.push(+el.dataset.i); if (ex.join === undefined) speak(ex.bank[+el.dataset.i]); render(); },
   unplace: el => { S.placed.splice(+el.dataset.pos, 1); render(); },
   match: el => {
     const ex = S.list[S.i], i = +el.dataset.i;
@@ -1813,17 +2729,19 @@ function render() {
   if (!p && view.name !== 'profiles') view = { name: 'profiles' };
   document.documentElement.style.fontSize = (18 * (p?.prefs.font || 1)) + 'px';
   if (view.name === 'session' && !S) view = { name: 'home' };
-  if (view.name === 'memory' && !M) view = { name: 'games' };
+  if (view.name === 'memory' && !M) view = { name: 'practice' };
+  if (['wizard', 'plan'].includes(view.name) && !view.cfg) view = { name: 'home' };
   if (view.name === 'summary' && !lastSummary) view = { name: 'home' };
   app.innerHTML = views[view.name](p);
   if (view.name === 'session') autoSpeak();
 }
 
-if (!window.claude && 'serviceWorker' in navigator && location.protocol === 'https:' && !document.currentScript) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!window.claude && !window.PARLA_KEY && 'serviceWorker' in navigator && location.protocol === 'https:' && !document.currentScript) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Einrichtungslink: übernimmt den KI-Schlüssel aus der Adresse, damit auf dem Handy nichts getippt werden muss.
 const setup = location.hash.match(/^#k=(.+)$/);
 if (setup) { try { state.settings.apiKey = decodeURIComponent(setup[1]); state.settings.gemModel = ''; save(); setTimeout(() => toast('✓ Der KI-Zugang ist eingerichtet.', 5000), 400); } catch (e) { /* ungültiger Link */ } }
 initDesktop();
+window.claude?.use?.('tts').then(t => { ttsClaude = t; }).catch(() => {});
 initAI(() => { if (!S && view.name !== 'memory') render(); });
 navigator.storage?.persist?.().catch?.(() => {});
 render();

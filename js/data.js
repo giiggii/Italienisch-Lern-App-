@@ -1,6 +1,6 @@
 // Fest eingebaute Grundlagen (A1). Damit funktioniert die App auch ohne KI und ohne eigene Fotos.
 
-const V = (it, de, emoji, ex_it, ex_de) => ({ it, de, emoji, ex_it, ex_de });
+export const V = (it, de, emoji, ex_it, ex_de) => ({ it, de, emoji, ex_it, ex_de });
 
 export const STARTER = [
   {

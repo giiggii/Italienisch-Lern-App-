@@ -1,7 +1,10 @@
 // Speicherung auf dem Gerät (localStorage). Es werden keine Daten an einen eigenen Server gesendet.
 import { STARTER } from './data.js';
+import { THEMES } from './content.js';
 
-const KEY = 'parla.v1';
+// Die Testseite (test.html) nutzt einen eigenen Speicher, damit sie echte Lernstände nicht verändert.
+const KEY = window.PARLA_KEY || 'parla.v1';
+const BUILTIN = [...STARTER, ...THEMES];
 
 const defaults = () => ({
   v: 1, profiles: [], current: null, units: [],
@@ -13,14 +16,24 @@ export const newProfile = (name, avatar) => ({
   name, avatar, xp: 0, streak: 0, best: 0, lastDay: null, days: {},
   level: 1.6, auto: true, items: {}, done: {}, badges: [],
   sessions: 0, answers: 0, correct: 0, perfect: 0, memory: 0,
-  prefs: { font: 1, rate: 0.85, goal: 50, len: 10, sound: true, speakEx: true },
+  placed: false, pace: 28, presets: [], read: {}, resume: null,
+  prefs: { font: 1, rate: 0.85, goal: 50, min: 10, sound: true, speakEx: true },
 });
+// Ergänzt bei älteren Profilen die Felder, die erst später dazugekommen sind.
+const upgrade = p => {
+  const d = newProfile('', '');
+  if (p.placed === undefined) p.placed = p.answers > 0;
+  if (p.prefs.min === undefined) p.prefs.min = p.prefs.len <= 6 ? 5 : p.prefs.len >= 14 ? 15 : 10;
+  for (const k of ['pace', 'presets', 'read', 'resume']) if (p[k] === undefined) p[k] = d[k];
+  return p;
+};
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw), d = defaults();
+      (s.profiles || []).forEach(upgrade);
       return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) } };
     }
   } catch (e) { console.warn('Laden fehlgeschlagen', e); }
@@ -37,12 +50,14 @@ export function save() {
 export function replaceState(obj) {
   const d = defaults();
   Object.keys(state).forEach(k => delete state[k]);
+  (obj.profiles || []).forEach(upgrade);
   Object.assign(state, d, obj, { settings: { ...d.settings, ...(obj.settings || {}) } });
   save();
 }
 
 export const profile = () => state.profiles.find(p => p.id === state.current) || null;
-export const allUnits = () => [...state.units, ...STARTER];
+export const allUnits = () => [...state.units, ...BUILTIN];
+export const themes = () => BUILTIN;
 export const unitById = id => allUnits().find(u => u.id === id);
 
 export function dayKey(d = new Date()) {

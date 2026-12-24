@@ -202,6 +202,17 @@ Gib genau dieses JSON zurück:
 ${EXERCISE_SPEC}`;
 }
 
+// Lektion zu einem frei formulierten Wunsch, ohne Fotos.
+export function wishPrompt(wish, level) {
+  const p = photoPrompt('', level), a = p.indexOf('Aktuelles Niveau der Lernenden');
+  return `Die Lernenden wünschen sich eine neue Übungslektion zu diesem Thema: „${wish.slice(0, 200)}“
+
+Aufgabe: Baue eine Lektion mit 10 bis 14 nützlichen Vokabeln und Wendungen, einem kleinen, dazu passenden Grammatikpunkt und Aufgaben in alltagsnahen Situationen. Setze "new" bei allen Vokabeln auf false.
+
+` + p.slice(a).replace('Was wurde in der Stunde gelernt?', 'Worum geht es in der Lektion?').replace(/ Wenn auf den Fotos nichts Italienisches erkennbar ist[^\n]*/, '').replaceAll('der Stunde', 'der Lektion');
+}
+export const wishUnit = async (wish, level) => parseJSON(await ask(wishPrompt(wish, level), { effort: 'medium', maxTokens: 20000 }));
+
 export async function analysePhotos(images, note, level) {
   const out = parseJSON(await ask(photoPrompt(note, level), { images, effort: 'medium', maxTokens: 20000 }));
   if (out.error) throw new Error(String(out.error));

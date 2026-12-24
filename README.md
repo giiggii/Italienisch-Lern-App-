@@ -4,6 +4,9 @@ Eine Lern-App für das Smartphone, die den wöchentlichen Italienischunterricht 
 
 ## Funktionen
 
+- **Persönliches Training ohne KI:** Ein Assistent fragt nach Zeit, Inhalt, Übungsart und Schwierigkeit und stellt daraus ein Training zusammen. Grundlage sind 17 Grammatikthemen und 16 Wortschatzthemen in `js/content.js`. Zusammenstellungen lassen sich als Lieblingstraining merken.
+- **Einstufung und Tagesempfehlung:** Neue Personen schätzen sich selbst ein oder machen einen kurzen Test. Danach schlägt die App täglich ein passendes Thema vor.
+- **Unterbrechen und weitermachen:** Eine angefangene Übung wird gespeichert und bis zu drei Tage auf der Startseite angeboten.
 - **Fotos aus dem Unterricht:** Kamera oder Fotomediathek, bis zu sechs Bilder pro Lektion. Daraus entstehen Wortliste, Grammatikkarten, Verbtabellen, eine kleine Geschichte, ein Kultur-Häppchen und 14 bis 18 Aufgaben.
 - **Weiterführende Aufgaben:** Auf Knopfdruck erzeugt die KI neues Material zu einer Lektion in einer neuen Alltagssituation, abgestimmt auf das aktuelle Niveau und auf die Wörter, die noch schwerfallen.
 - **Übungsarten:** Wortkarten, Auswahlaufgaben in beide Richtungen, Hörverstehen, Lückentexte, Satzbau, freies Schreiben, Paare zuordnen, Nachsprechen, Lesetexte mit Verständnisfragen.
@@ -12,7 +15,7 @@ Eine Lern-App für das Smartphone, die den wöchentlichen Italienischunterricht 
 - **Wiederholung in wachsenden Abständen:** Jedes Wort wandert durch sechs Fächer (Leitner-System) und kommt nach 1, 2, 4, 9 und 21 Tagen wieder.
 - **Motivation:** Tagesziel, Lernserie, Punkte, Abzeichen, Wochenübersicht.
 - **Mehrere Personen:** Jede Person hat ein eigenes Profil mit eigenem Lernstand. Die Lektionen werden geteilt.
-- **Ohne KI nutzbar:** Vier eingebaute Grundlagen-Lektionen und die Möglichkeit, Wörter selbst einzutippen.
+- **Ohne KI nutzbar:** Die eingebaute Übungsbibliothek und die Möglichkeit, Wörter selbst einzutippen.
 
 ## Einrichtung für die Eltern (ohne Anmeldung)
 
@@ -41,9 +44,15 @@ Der Schlüssel steht nicht im öffentlichen Programmcode. Er liegt nur auf den G
 
 Der Lernstand liegt auf jedem Gerät getrennt. Unter **Mehr → Daten** lässt er sich als Datei übertragen. Auf großen Bildschirmen steht die Navigation links, Zifferntasten wählen eine Antwort und die Eingabetaste bestätigt.
 
+## Testfassung und Freigabe
+
+- `index.html` lädt die freigegebene Fassung aus `app/`. Diese Seite nutzen die Lernenden.
+- `test.html` lädt den aktuellen Entwicklungsstand aus `css/` und `js/` und verwendet einen eigenen Speicher.
+- `python3 build.py --release` übernimmt den Entwicklungsstand nach `app/`. Dabei werden auch die Versionsnummer und die Dateiliste in `sw.js` aktualisiert.
+
 ## Entwicklung
 
-Die Quelldateien liegen in `css/` und `js/`. `python3 build.py` fügt sie zu `parliamo.html` zusammen. `index.html` lädt dieselben Quelldateien einzeln und eignet sich für ein Hosting wie GitHub Pages.
+Die Quelldateien liegen in `css/` und `js/`. `python3 build.py` fügt sie zu `parliamo.html` zusammen. Für das Hosting auf GitHub Pages siehe „Testfassung und Freigabe“.
 
 ## Datenschutz
 

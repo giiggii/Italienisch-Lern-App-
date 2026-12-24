@@ -174,6 +174,45 @@ textarea { min-height: 8rem; }
 .steps { padding-left: 1.3rem; margin: .4rem 0 .8rem; } .steps li { margin: .35rem 0; }
 #promptbox { font-size: .8rem; min-height: 6rem; }
 
+/* Titelbild und Startseite */
+.ic { width: 1.6rem; height: 1.6rem; flex: none; }
+.hero { position: relative; margin: -1rem calc(-1 * max(16px, env(safe-area-inset-left, 0px))) .9rem; }
+.scene { display: block; width: 100%; height: 7.8rem; border-radius: 0 0 28px 28px; }
+.hero.plain .scene { height: 12.5rem; }
+.herotop { position: absolute; inset: calc(.8rem + env(safe-area-inset-top)) 1rem auto; display: flex; justify-content: space-between; align-items: center; }
+.herotop .streak { background: #fffdf8; }
+.greet { font-size: 1.5rem; margin-block: .5rem; }
+.today { border: 0; box-shadow: 0 2px 14px rgba(80,50,30,.12); padding: 1rem 1.1rem; }
+.today h2 { font-size: 1.25rem; margin: .1rem 0 .3rem; } .today .btn { margin-bottom: .1rem; }
+.ask { font-weight: 600; margin-top: .6rem; }
+.resume { display: flex; align-items: center; gap: .8rem; background: var(--amber-bg); border-color: #e9cf95; } .resume p { margin: .1rem 0 0; }
+.goalline .bar { height: .8rem; }
+
+@media (max-height: 700px) and (max-width: 899px) { .scene { height: 5.6rem; } }
+
+/* Auswahlkarten */
+.choice { display: flex; align-items: center; gap: .9rem; width: 100%; min-height: 4.4rem; padding: .75rem 1rem; margin: .55rem 0; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); }
+.choice b, .choice small { display: block; } .choice b { font-size: 1.08rem; line-height: 1.25; } .choice small { line-height: 1.3; margin-top: .1rem; }
+.choice.on { border-color: var(--primary); background: var(--sel); } .choice .tick { color: var(--primary); }
+.choice > .ic:last-child { color: var(--muted); width: 1.3rem; height: 1.3rem; } .choice.on > .ic:last-child { color: var(--primary); width: 1.7rem; height: 1.7rem; }
+.cemoji { font-size: 1.7rem; width: 2.4rem; text-align: center; flex: none; display: grid; place-items: center; color: var(--primary); } .cemoji .ic { width: 2rem; height: 2rem; }
+.cicon { width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--accent-bg); color: var(--primary); display: grid; place-items: center; flex: none; }
+.lvtag { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--accent-bg); display: grid; place-items: center; font-weight: 800; flex: none; }
+.it2 { font-style: italic; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; } .grid2 .choice { flex-direction: column; text-align: center; margin: 0; padding: .9rem .5rem; gap: .3rem; justify-content: center; position: relative; } .grid2 .tick { position: absolute; top: .4rem; right: .4rem; } .grid2 .cemoji { font-size: 2.1rem; }
+.wizard h1 { font-size: 1.7rem; }
+.planrow { display: flex; align-items: center; gap: .8rem; width: 100%; background: none; border: 0; border-top: 1px solid var(--line); text-align: left; padding: .8rem 0; min-height: 4rem; } .planrow:first-child { border-top: 0; }
+.planrow small, .planrow b { display: block; } .edit { color: var(--primary); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+.plan { padding-block: .2rem; }
+.preset { display: flex; align-items: center; gap: .6rem; } .preset .choice { flex: 1; min-width: 0; }
+.rule p { font-size: 1.12rem; } .rule .conj td { padding: .5rem .2rem; } .rule .conj td.it { font-size: 1.2rem; }
+.base { background: var(--accent-bg); border-radius: 10px; padding: .3rem .8rem; }
+.tipbtn { margin-top: 1rem; } .tipbox { background: var(--amber-bg); border-radius: 14px; padding: .8rem 1rem; margin-top: 1rem; }
+.sfoot .btn + .btn { margin-top: .6rem; } .session:has(.sfoot .btn + .btn) { padding-bottom: 11rem; }
+.back { display: inline-flex; align-items: center; gap: .2rem; } .back .ic { width: 1.3rem; height: 1.3rem; }
+.tabbar button { font-size: .8rem; gap: .1rem; } .tabbar .ic { width: 1.75rem; height: 1.75rem; }
+.summary .card .bar { height: .7rem; margin: 0; }
+
 /* Großer Bildschirm (Computer, iPad im Querformat): Navigation links, Inhalt breiter */
 @media (min-width: 900px) {
   .tabbar { top: 0; right: auto; width: 13rem; flex-direction: column; gap: .3rem; padding: 1.5rem .8rem; border-top: 0; border-right: 1px solid var(--line); }
@@ -183,5 +222,7 @@ textarea { min-height: 8rem; }
   .page.session { max-width: 42rem; padding-top: 2rem; }
   .words, .badges { grid-template-columns: 1fr 1fr; } .games { grid-template-columns: repeat(3, 1fr); } .badges { grid-template-columns: repeat(4, 1fr); }
   .memory { grid-template-columns: repeat(4, 1fr); } .tiles { grid-template-columns: repeat(3, 1fr); }
-  .opt:not(:disabled):hover, .unit:hover, .game:hover { border-color: var(--primary); }
+  .hero { margin-inline: 0; } .scene, .hero.plain .scene { height: 15rem; border-radius: 28px; }
+  .choices:not(:has(.grid2, h2)) { display: grid; grid-template-columns: 1fr 1fr; column-gap: .8rem; } .grid2 { grid-template-columns: repeat(4, 1fr); }
+  .opt:not(:disabled):hover, .unit:hover, .game:hover, .choice:hover { border-color: var(--primary); }
 }

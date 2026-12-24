@@ -1,7 +1,8 @@
-import { STARTER, PERSONS, PRAISE, COMFORT, LEVELS, BADGES } from './data.js';
-import { state, save, replaceState, profile, newProfile, allUnits, unitById, dayKey, wordId, grade, stats, touchDay, liveStreak } from './store.js';
-import { buildSession, storyExercises, collectWords, checkTyped, similar, shuffle, pick } from './exercises.js';
-import { aiReady, aiMode, canSendPhotos, initAI, provider, testAI, analysePhotos, moreExercises, explainMistake, toUnit, mergeMore, unitFromText, photoPrompt, morePrompt, copyText, parseJSON } from './ai.js';
+import { PERSONS, PRAISE, COMFORT, LEVELS, BADGES } from './data.js';
+import { TOPICS } from './content.js';
+import { state, save, replaceState, profile, newProfile, allUnits, themes, unitById, dayKey, wordId, grade, stats, touchDay, liveStreak } from './store.js';
+import { buildTraining, recommend, topicStat, topicById, nextTopic, unitPct, hardCount, placeExercise, placeStep, PLACE_LEN, allStories, buildSession, storyExercises, collectWords, checkTyped, similar, shuffle, pick } from './exercises.js';
+import { aiReady, aiMode, canSendPhotos, initAI, provider, testAI, analysePhotos, moreExercises, explainMistake, wishUnit, toUnit, mergeMore, unitFromText, photoPrompt, morePrompt, copyText, parseJSON } from './ai.js';
 
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
@@ -12,6 +13,44 @@ let S = null;        // laufende Lerneinheit
 let M = null;        // Memory-Spiel
 let photos = [];     // ausgewählte Fotos (verkleinert, nur im Arbeitsspeicher)
 let lastSummary = null;
+let ttsClaude = null; // Ersatzstimme auf claude.ai, falls das Gerät keine italienische Stimme hat
+const PREVIEW = !!window.claude || !!window.PARLA_KEY; // Testansicht mit Beispielperson und Neuigkeiten
+
+// ---------- Zeichnungen ----------
+const ICONS = {
+  home: '<path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/>',
+  practice: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  units: '<path d="M12 7c-2-1.6-4.700-2-8-2v13c3.300 0 6 .4 8 2 2-1.600 4.700-2 8-2V5c-3.300 0-6 .4-8 2Z"/><path d="M12 7v13"/>',
+  progress: '<circle cx="12" cy="9.500" r="5"/><path d="m9 13.500-1.500 7L12 18l4.500 2.500-1.500-7"/>',
+  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
+  sliders: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--card)"/><circle cx="15" cy="12" r="2" fill="var(--card)"/><circle cx="8" cy="18" r="2" fill="var(--card)"/>',
+  camera: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4Z"/><circle cx="12" cy="13.200" r="3.500"/>',
+  grammar: '<path d="M4 18 8.500 6 13 18M5.600 14h5.800"/><path d="M15 12.500c3-1.500 5-.5 5 1.700V18M20 14.500c-4 0-5.500.8-5.500 2.100 0 2 4 2 5.500-.1"/>',
+  words: '<path d="M5 5h14v11H10l-5 4Z"/><path d="M9 9h6M9 12h4"/>',
+  play: '<path d="M8 5.500v13l11-6.500Z" fill="currentColor"/>',
+  star: '<path d="m12 4 2.400 5.200 5.600.6-4.200 3.800 1.200 5.600-5-2.900-5 2.900 1.200-5.600L4 9.800l5.600-.6Z"/>',
+  chev: '<path d="m9 5 7 7-7 7"/>', back: '<path d="m15 5-7 7 7 7"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+};
+const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+
+// Küstendorf als Titelbild. Himmel und Fenster richten sich nach der Tageszeit.
+function scene() {
+  const h = new Date().getHours(), t = h < 6 || h >= 21 ? 3 : h < 10 ? 0 : h < 17 ? 1 : 2;
+  const [top, low, sun, sea, hill, hill2, win] = [
+    ['#f7c9a0', '#fdebcf', '#fff3d6', '#5fa5ad', '#8fa876', '#6d8f63', '#5a4238'], ['#8fcbe0', '#e4f3ee', '#ffe08a', '#2f8a99', '#87a96b', '#5f8a55', '#5a4238'],
+    ['#e98a63', '#fbd3a2', '#ffedb8', '#3f7f90', '#7f8f66', '#5b7450', '#ffd98a'], ['#22335c', '#51608c', '#f5efd2', '#1f4560', '#3c5348', '#2b4039', '#ffd06b']][t];
+  const house = (x, y, w, hh, c, roof) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${c}"/><path d="M${x - 2} ${y}h${w + 4}l-4-6h${4 - w}Z" fill="${roof}"/>` +
+    [0, 1].flatMap(cx => [0, 1].slice(0, hh > 30 ? 2 : 1).map(cy => `<rect x="${x + 5 + cx * (w - 15)}" y="${y + 7 + cy * 14}" width="5" height="8" rx="1" fill="${win}"/>`)).join('');
+  return `<svg class="scene" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient></defs>
+    <rect width="400" height="190" fill="url(#sky)"/><circle cx="${[130, 168, 140, 168][t]}" cy="${[98, 50, 106, 50][t]}" r="${t === 3 ? 10 : 15}" fill="${sun}"/>
+    <path d="M150 140C200 84 240 92 280 66c36-22 80-26 120-16v110H150Z" fill="${hill}"/><path d="M230 150c34-40 70-34 100-54 24-14 48-18 70-14v80H230Z" fill="${hill2}"/>
+    <rect y="138" width="400" height="52" fill="${sea}"/><path d="M18 152h34M70 164h46M8 176h30M130 152h26M150 178h52" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
+    ${house(352, 84, 26, 40, '#f0c36a', '#a8432b')}${house(322, 78, 24, 44, '#e79a7c', '#8f3320')}${house(292, 92, 26, 40, '#f6e3bd', '#a8432b')}${house(262, 104, 26, 36, '#dd7f5e', '#8f3320')}${house(336, 112, 30, 30, '#f7ead0', '#b8452c')}${house(304, 116, 26, 26, '#edb7a0', '#a8432b')}${house(234, 116, 24, 26, '#f3cf82', '#a8432b')}
+    <rect x="374" y="62" width="14" height="62" fill="#f7ead0"/><path d="M372 62h18l-9-14Z" fill="#a8432b"/><rect x="378" y="70" width="6" height="10" rx="3" fill="${win}"/>
+    <path d="M222 141h178v9H214Z" fill="#c9b18c"/><ellipse cx="226" cy="122" rx="6" ry="20" fill="#2f5a3a"/><ellipse cx="370" cy="126" rx="5" ry="16" fill="#2f5a3a"/>
+    <g><path d="M92 160h44l-8 11h-30Z" fill="#b8452c"/><path d="M113 158v-36l-20 32Z" fill="#fff8e8"/><path d="M117 158v-30l15 26Z" fill="#f0c36a"/></g></svg>`;
+}
 
 // ---------- Installation als App (Home-Bildschirm, Dock, Startmenü) ----------
 const APP_ICON = ''; // build.py setzt hier das Symbol für die Einzeldatei ein
@@ -63,6 +102,7 @@ function speak(text, slow) {
     u.lang = 'it-IT';
     const v = voices.find(x => /^it[-_]/i.test(x.lang) && x.localService) || voices.find(x => /^it[-_]/i.test(x.lang));
     if (v) u.voice = v;
+    else if (ttsClaude) { ttsClaude.speak(text.replace(/___/g, ' '), { language: 'it', rate: slow ? 0.7 : Math.max(0.7, Math.min(1.5, profile()?.prefs.rate || 0.85)) }).catch(() => {}); return; }
     u.rate = slow ? 0.55 : (profile()?.prefs.rate || 0.85);
     speechSynthesis.speak(u);
   } catch (e) { /* Vorlesen ist optional */ }
@@ -139,20 +179,38 @@ const sayBtn = (text, cls = '') => `<button class="say ${cls}" data-act="say" da
 const levelName = p => LEVELS[Math.max(1, Math.min(5, Math.round(p.level))) - 1];
 
 function tabbar(active) {
-  const tabs = [['home', '🏠', 'Heute'], ['units', '📒', 'Unterricht'], ['games', '🎲', 'Spiele'], ['progress', '🏅', 'Erfolge'], ['settings', '⚙️', 'Mehr']];
-  return `<nav class="tabbar">${tabs.map(([n, e, l]) => `<button data-act="go" data-to="${n}" class="${active === n ? 'on' : ''}" ${active === n ? 'aria-current="page"' : ''}><span>${e}</span>${l}</button>`).join('')}</nav>`;
+  const tabs = [['home', 'Heute'], ['practice', 'Üben'], ['units', 'Unterricht'], ['progress', 'Erfolge'], ['settings', 'Mehr']];
+  return `<nav class="tabbar" aria-label="Hauptmenü">${tabs.map(([n, l]) => `<button data-act="go" data-to="${n}" class="${active === n ? 'on' : ''}" ${active === n ? 'aria-current="page"' : ''}>${ic(n)}${l}</button>`).join('')}</nav>`;
 }
 
-function unitProgress(p, u) {
-  if (!u.vocab.length) return 0;
-  return Math.round(100 * u.vocab.filter(v => (p.items[wordId(v.it)]?.box || 0) >= 3).length / u.vocab.length);
+// ---------- Trainingsassistent ----------
+const MINUTES = [[3, '3 Minuten', 'Eine ganz kurze Runde'], [5, '5 Minuten', 'Für eine Tasse Espresso'], [10, '10 Minuten', 'Eine gute, normale Einheit'], [15, '15 Minuten', 'Wenn Sie etwas mehr Zeit haben'], [25, '25 Minuten', 'Ausführlich üben']];
+const FOCUS = [['auto', '✨', 'Bitte für mich auswählen', 'Die App entscheidet nach Ihrem Lernstand'], ['words', '💬', 'Wörter', 'Neue Wörter lernen und bekannte festigen'], ['grammar', '🧱', 'Grammatik', 'Regeln verstehen und anwenden'], ['both', '🍝', 'Wörter und Grammatik', 'Von beidem etwas'], ['hard', '🔁', 'Was mir schwerfällt', 'Wörter und Sätze, die noch nicht sitzen']];
+const PLAYS = [['mix', '🎨', 'Bunt gemischt', 'Von allem etwas'], ['choose', '👆', 'Antippen', 'Die richtige Antwort auswählen'], ['pairs', '🧦', 'Paare finden', 'Was gehört zusammen?'], ['build', '🧩', 'Puzzeln', 'Sätze und Wörter zusammensetzen'], ['listen', '👂', 'Hören', 'Zuhören und verstehen'], ['speak', '🗣️', 'Sprechen', 'Laut nachsprechen'], ['write', '✏️', 'Schreiben', 'Selbst auf Italienisch schreiben'], ['read', '📖', 'Geschichte lesen', 'Eine kleine Geschichte mit Fragen']];
+const DIFF = [[-1, '🌿', 'Leicht', 'Zum Aufwärmen oder an müden Tagen'], [0, '🌻', 'Wie gewohnt', 'Passend zu Ihrem Niveau'], [1, '⛰️', 'Etwas fordernder', 'Heute darf es schwieriger sein']];
+const freshCfg = p => ({ min: p.prefs.min, focus: 'auto', topics: [], units: [], play: 'mix', diff: 0 });
+const stepsOf = c => ['min', 'focus', ...(c.focus === 'grammar' || c.focus === 'both' ? ['topics'] : []), ...(c.focus === 'words' || c.focus === 'both' ? ['units'] : []), 'play', 'diff'];
+const labelOf = (list, v) => (list.find(o => o[0] === v) || list[0]);
+const playsFor = (p, c) => PLAYS.filter(([v]) => !(v === 'read' && (c.focus === 'grammar' || c.focus === 'hard')) && !(v === 'speak' && !p.prefs.speakEx));
+const namesOf = (ids, get) => ids.map(get).filter(Boolean).map(x => `„${x.title}“`).join(', ');
+function cfgText(p, c) {
+  if (c.focus === 'auto') return 'Automatisch ausgewählt';
+  if (c.focus === 'hard') return 'Was noch schwerfällt';
+  const t = c.focus !== 'words' ? namesOf(c.topics, topicById) || 'Grammatik nach Lernstand' : '', u = c.focus !== 'grammar' ? namesOf(c.units, unitById) || 'Wörter nach Lernstand' : '';
+  return [u, t].filter(Boolean).join(c.units.length + c.topics.length > 2 ? '. Dazu: ' : ' und ');
 }
+const bar = pct => `<span class="bar"><i style="width:${pct}%"></i></span>`;
+const card2 = (act, attrs, icon, title, sub, on) => `<button class="choice ${on ? 'on' : ''}" data-act="${act}" ${attrs} ${on === undefined ? '' : `aria-pressed="${!!on}"`}><span class="cemoji">${icon}</span><span class="grow"><b>${title}</b><small>${sub}</small></span>${on ? ic('check', 'tick') : ''}</button>`;
+const head = (title, to = 'practice') => `<button class="back" data-act="go" data-to="${to}">${ic('back')} Zurück</button><h1>${title}</h1>`;
+
+const unitRow = (p, u) => `<button class="unit" data-act="openUnit" data-id="${u.id}"><span class="uemoji">${esc(u.emoji)}</span><span class="grow"><b>${esc(u.title)}</b><small>${u.vocab.length} Wörter${u.created ? ', ' + new Date(u.created).toLocaleDateString('de-DE') : ''}</small>${bar(unitPct(p, u))}</span>${ic('chev')}</button>`;
+const ruleBox = t => `<section class="card rule"><p>${esc(t.rule)}</p><table class="conj">${t.table.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="it">${esc(b)}</td></tr>`).join('')}</table></section>`;
 
 // ---------- Ansichten ----------
 const views = {
   profiles() {
-    return `<main class="page center">
-      <div class="logo">🇮🇹</div><h1>Parliamo!</h1>
+    return `<main class="page center"><div class="hero plain">${scene()}</div><h1>Parliamo!</h1>
+      ${PREVIEW && !state.profiles.length ? '<button class="btn ghost" data-act="demo">🧪 Mit einer Beispielperson testen</button>' : ''}
       <p class="lead">${state.profiles.length ? 'Wer lernt heute?' : 'Willkommen! Wer möchte Italienisch lernen?'}</p>
       ${isIOS && !window.claude && !isInstalled() && location.protocol !== 'file:' && !state.profiles.length ? `<section class="card accent left"><h2>📲 Zuerst als App ablegen</h2>${IOS_STEPS}<p class="muted">Bitte erst danach den Namen eintragen, denn der Lernstand wird in der App auf dem Home-Bildschirm gespeichert.</p></section>` : ''}
       <div class="stack">${state.profiles.map(p => `<button class="btn big ghost" data-act="pickProfile" data-id="${p.id}"><span class="av">${p.avatar}</span> ${esc(p.name)}</button>`).join('')}</div>
@@ -168,37 +226,121 @@ const views = {
   },
 
   home(p) {
-    const s = stats(p), today = p.days[dayKey()] || 0, pct = Math.min(100, Math.round(100 * today / p.prefs.goal));
+    const today = p.days[dayKey()] || 0, pct = Math.min(100, Math.round(100 * today / p.prefs.goal)), rec = recommend(p);
     const words = collectWords(null).filter(w => w.ex_it), tip = words[Math.floor(Date.now() / 864e5) % words.length];
-    const own = state.units[0];
-    const h = new Date().getHours(), hello = h < 11 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
+    const h = new Date().getHours(), hello = h < 12 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
+    const R = p.resume && Date.now() - p.resume.at < 3 * 864e5 ? p.resume : null;
     return `<main class="page">
-      <header class="top">
-        <button class="who" data-act="go" data-to="profiles" aria-label="Person wechseln"><span class="av">${p.avatar}</span></button>
-        <div><p class="hello">${hello},</p><h1>${esc(p.name)}!</h1></div>
-        <div class="streak" aria-label="Lernserie ${liveStreak(p)} Tage">🔥 ${liveStreak(p)}</div>
-      </header>
-      <section class="card goal">
-        <div class="ring" style="--p:${pct}"><b>${pct}%</b></div>
-        <div><h2>Tagesziel</h2><p>${today} von ${p.prefs.goal} Punkten${pct >= 100 ? '. Geschafft, bravo! 🎉' : ''}</p></div>
-      </section>
-      <button class="btn primary huge" data-act="start" data-mode="mix">▶ ${today ? 'Weiterlernen' : 'Heute lernen'}</button>
-      ${s.due ? `<button class="btn ghost" data-act="start" data-mode="review">🔁 ${s.due} ${s.due === 1 ? 'Wort wartet' : 'Wörter warten'} auf Wiederholung</button>` : ''}
-      ${own ? `<section class="card tap" data-act="openUnit" data-id="${own.id}"><p class="label">Aus dem letzten Unterricht</p><h2>${esc(own.emoji)} ${esc(own.title)}</h2><p class="muted">Antippen zum Üben</p></section>`
-        : `<section class="card accent"><h2>📷 Unterlagen aus dem Unterricht</h2><p>Fotografieren Sie Arbeitsblätter oder Notizen. Daraus entstehen passende Übungen.</p><button class="btn primary" data-act="go" data-to="upload">Fotos hinzufügen</button></section>`}
-      ${tip ? `<section class="card"><p class="label">Satz des Tages</p><div class="row"><p class="it">${esc(tip.ex_it)}</p>${sayBtn(tip.ex_it)}</div><p class="muted">${esc(tip.ex_de)}</p></section>` : ''}
+      <header class="hero">${scene()}<div class="herotop"><button class="who" data-act="go" data-to="profiles" aria-label="Person wechseln"><span class="av">${p.avatar}</span></button><div class="streak" aria-label="Lernserie ${liveStreak(p)} Tage">🔥 ${liveStreak(p)} ${liveStreak(p) === 1 ? 'Tag' : 'Tage'}</div></div></header>
+      <h1 class="greet">${hello}, ${esc(p.name)}!</h1>
+      ${R ? `<section class="card resume"><div class="grow"><b>Angefangene Übung</b><p class="muted">${esc(R.S.title)}, Aufgabe ${R.S.i + 1} von ${R.S.list.length}</p></div><button class="btn primary slim" data-act="resume">Weitermachen</button></section>` : ''}
+      <section class="card today"><p class="label">Heute für Sie</p><h2>${esc(rec.title)}</h2><p>${esc(rec.why)}</p>
+        <p class="ask" id="lmin">Wie viel Zeit haben Sie?</p><div class="seg" role="group" aria-labelledby="lmin">${[5, 10, 15].map(m => `<button data-act="quickMin" data-m="${m}" class="${p.prefs.min === m ? 'on' : ''}" aria-pressed="${p.prefs.min === m}">${m} Min.</button>`).join('')}</div>
+        <button class="btn primary huge" data-act="startToday">${ic('play')} Los geht's</button></section>
+      <button class="choice wide" data-act="wizard"><span class="cicon">${ic('sliders')}</span><span class="grow"><b>Training selbst zusammenstellen</b><small>Zeit, Thema und Übungsart wählen</small></span>${ic('chev')}</button>
+      <button class="choice wide" data-act="go" data-to="upload"><span class="cicon">${ic('camera')}</span><span class="grow"><b>Unterlagen fotografieren</b><small>Aus Ihrem Unterricht wird eine Übung</small></span>${ic('chev')}</button>
+      ${PREVIEW ? `<button class="choice wide" data-act="go" data-to="news"><span class="cemoji">🧪</span><span class="grow"><b>Neu in dieser Testfassung</b><small>Alle neuen Funktionen direkt ausprobieren</small></span>${ic('chev')}</button>` : ''}
+      <section class="card goalline"><div class="row"><b class="grow">Tagesziel</b><span>${today} von ${p.prefs.goal} Punkten</span></div>${bar(pct)}${pct >= 100 ? '<p>Geschafft, bravo! 🎉</p>' : ''}</section>
+      ${tip ? `<section class="card"><p class="label">Satz des Tages</p><div class="row"><p class="it grow">${esc(tip.ex_it)}</p>${sayBtn(tip.ex_it)}</div><p class="muted">${esc(tip.ex_de)}</p></section>` : ''}
     </main>${tabbar('home')}`;
   },
 
+  // Eine Frage pro Bildschirm. view.cfg sammelt die Antworten, view.step ist die aktuelle Frage.
+  wizard(p) {
+    const c = view.cfg, steps = stepsOf(c), i = Math.max(0, steps.indexOf(view.step)), st = steps[i];
+    const multi = (key, items, autoText) => `${card2('wAuto', `data-k="${key}"`, '✨', 'Bitte für mich auswählen', autoText, !c[key].length)}${items}`;
+    const body = {
+      min: () => ['Wie viel Zeit haben Sie gerade?', MINUTES.map(([v, t, d]) => card2('wSet', `data-k="min" data-v="${v}"`, ic('clock'), t, d, c.min === v)).join('')],
+      focus: () => ['Was möchten Sie üben?', FOCUS.map(([v, e, t, d]) => card2('wSet', `data-k="focus" data-v="${v}"`, e, t, d, c.focus === v)).join('')],
+      topics: () => ['Welche Grammatik?', multi('topics', ['Grundlagen', 'Verben', 'Sätze bauen'].map(g => `<h2>${g}</h2>` + TOPICS.filter(t => t.group === g).map(t => card2('wToggle', `data-k="topics" data-v="${t.id}"`, `<span class="lvtag">${t.level}</span>`, esc(t.title), `<span class="it2">${esc(t.it)}</span>`, c.topics.includes(t.id))).join('')).join(''), `Vorschlag: ${esc(nextTopic(p).title)}`)],
+      units: () => ['Welche Wörter?', multi('units', `${state.units.length ? '<h2>Aus dem Unterricht</h2>' + state.units.map(u => card2('wToggle', `data-k="units" data-v="${u.id}"`, esc(u.emoji), esc(u.title), `${u.vocab.length} Wörter`, c.units.includes(u.id))).join('') : ''}<h2>Themen</h2>${themes().map(u => card2('wToggle', `data-k="units" data-v="${u.id}"`, u.emoji, esc(u.title), esc(u.summary), c.units.includes(u.id))).join('')}${aiReady() ? `<section class="card accent"><h2>Eigenes Thema</h2><p>Die KI erstellt dazu eine neue Lektion.</p><label for="wish">Ihr Wunsch</label><input id="wish" type="text" maxlength="120" placeholder="z. B. beim Friseur"><button class="btn ghost" data-act="wish">Lektion erstellen</button></section>` : ''}`, 'Passend zu Ihrem Lernstand')],
+      play: () => ['Wie möchten Sie üben?', `<div class="grid2">${playsFor(p, c).map(([v, e, t, d]) => card2('wSet', `data-k="play" data-v="${v}"`, e, t, d, c.play === v)).join('')}</div>`],
+      diff: () => ['Wie fordernd soll es heute sein?', DIFF.map(([v, e, t, d]) => card2('wSet', `data-k="diff" data-v="${v}"`, e, t, d, c.diff === v)).join('')],
+    }[st]();
+    const needsNext = st === 'topics' || st === 'units';
+    return `<main class="page session wizard">
+      <header class="shead"><button class="close" data-act="wBack" aria-label="Eine Frage zurück">${ic('back')}</button><div class="pbar" role="progressbar" aria-valuenow="${i + 1}" aria-valuemin="0" aria-valuemax="${steps.length}"><i style="width:${Math.round(100 * (i + 1) / steps.length)}%"></i></div><span class="muted">${i + 1} von ${steps.length}</span></header>
+      <h1>${body[0]}</h1>${needsNext ? '<p class="muted">Sie können bis zu drei Themen antippen.</p>' : ''}<div class="choices">${body[1]}</div>
+      ${needsNext ? '<footer class="sfoot"><button class="btn primary huge" data-act="wNext">Weiter</button></footer>' : ''}
+    </main>`;
+  },
+
+  plan(p) {
+    const c = view.cfg, m = labelOf(MINUTES, c.min), pl = labelOf(PLAYS, c.play), d = labelOf(DIFF, c.diff);
+    const line = (step, icon, l, v) => `<button class="planrow" data-act="wEdit" data-step="${step}"><span class="cemoji">${icon}</span><span class="grow"><small>${l}</small><b>${esc(v)}</b></span><span class="edit">Ändern</span></button>`;
+    const what = c.focus === 'auto' ? recommend(p).title : cfgText(p, c);
+    const saved = p.presets.some(x => JSON.stringify(x.cfg) === JSON.stringify(c));
+    return `<main class="page session">
+      <button class="back" data-act="go" data-to="home">${ic('back')} Zurück</button><h1>Ihr Training ist bereit</h1>
+      <section class="card plan">${line('min', ic('clock'), 'Zeit', `etwa ${m[0]} Minuten`)}${line(c.focus === 'grammar' ? 'topics' : c.focus === 'words' ? 'units' : 'focus', labelOf(FOCUS, c.focus)[1], 'Inhalt', what)}${line('play', pl[1], 'Übungsart', pl[2])}${line('diff', d[1], 'Schwierigkeit', d[2])}</section>
+      <button class="btn ghost" data-act="savePreset" ${saved ? 'disabled' : ''}>${ic('star')} ${saved ? 'Als Lieblingstraining gemerkt' : 'Als Lieblingstraining merken'}</button>
+      <footer class="sfoot"><button class="btn primary huge" data-act="startPlan">${ic('play')} Training starten</button></footer></main>`;
+  },
+
+  practice(p) {
+    const g = (act, attrs, e, t, d) => `<button class="game" data-act="${act}" ${attrs}><span>${e}</span><b>${t}</b><small>${d}</small></button>`;
+    const play = (v, e, t, d) => g('quickPlay', `data-play="${v}"`, e, t, d), hard = hardCount(p);
+    return `<main class="page"><h1>Üben</h1>
+      <button class="btn primary huge" data-act="wizard">${ic('sliders')} Training zusammenstellen</button>
+      ${p.presets.length ? `<h2>Meine Lieblingstrainings</h2>${p.presets.map((x, i) => `<div class="preset"><button class="choice wide" data-act="startPreset" data-i="${i}"><span class="cicon">${ic('play')}</span><span class="grow"><b>${esc(cfgText(p, x.cfg))}</b><small>${x.cfg.min} Minuten, ${labelOf(PLAYS, x.cfg.play)[2]}</small></span></button><button class="del" data-act="delPreset" data-i="${i}" aria-label="Lieblingstraining entfernen">✕</button></div>`).join('')}` : ''}
+      <h2>Nach Thema</h2>
+      <button class="choice wide" data-act="go" data-to="topics"><span class="cicon">${ic('grammar')}</span><span class="grow"><b>Grammatik</b><small>${TOPICS.length} Themen mit kurzer Erklärung</small></span>${ic('chev')}</button>
+      <button class="choice wide" data-act="go" data-to="vocab"><span class="cicon">${ic('words')}</span><span class="grow"><b>Wortschatz</b><small>${themes().length} Themen für den Alltag</small></span>${ic('chev')}</button>
+      ${hard ? `<button class="choice wide" data-act="startHard"><span class="cemoji">🔁</span><span class="grow"><b>Was noch schwerfällt</b><small>${hard} ${hard === 1 ? 'Eintrag' : 'Einträge'} zum Festigen</small></span>${ic('chev')}</button>` : ''}
+      <h2>Spiele für zwischendurch</h2>
+      <div class="games">${g('memory', '', '🃏', 'Memory', 'Wortpaare finden')}${play('pairs', '🧦', 'Paare', 'Was gehört zusammen?')}${play('build', '🧩', 'Puzzeln', 'Wörter und Sätze legen')}${play('listen', '👂', 'Hören', 'Zuhören und verstehen')}${p.prefs.speakEx ? play('speak', '🗣️', 'Sprechen', 'Laut nachsprechen') : ''}${play('read', '📖', 'Geschichten', 'Lesen und verstehen')}${g('start', 'data-mode="verbs"', '🔤', 'Verben', 'Verbformen üben')}</div>
+    </main>${tabbar('practice')}`;
+  },
+
+  topics(p) {
+    return `<main class="page">${head('Grammatik')}<p>Tippen Sie auf ein Thema. Zuerst sehen Sie eine kurze Erklärung.</p>
+      ${['Grundlagen', 'Verben', 'Sätze bauen'].map(g => `<h2>${g}</h2>${TOPICS.filter(t => t.group === g).map(t => { const s = topicStat(p, t); return `<button class="choice wide" data-act="openTopic" data-id="${t.id}"><span class="lvtag" aria-label="Stufe ${t.level}">${t.level}</span><span class="grow"><b>${esc(t.title)}</b><small class="it2">${esc(t.it)}</small>${s.seen ? bar(s.pct) : ''}</span>${ic('chev')}</button>`; }).join('')}`).join('')}
+      <p class="muted">Die Zahl zeigt die Schwierigkeit von 1 bis 5.</p></main>${tabbar('practice')}`;
+  },
+
+  topic(p) {
+    const t = topicById(view.id), s = topicStat(p, t);
+    return `<main class="page">${head(esc(t.title), 'topics')}
+      ${ruleBox(t)}
+      <h2>Beispiele</h2>${t.items.slice(0, 4).map(x => { const it = x[1].replace(/___( ?)/, (m, sp) => (x[3].endsWith('\'') ? x[3] : x[3] + sp)); return `<div class="row ex"><div class="grow"><p class="it">${esc(it)}</p><p class="muted">${esc(x[2])}</p></div>${sayBtn(it, 'sm')}</div>`; }).join('')}
+      <p class="muted">${s.seen ? `${s.strong} von ${t.items.length} Sätzen sitzen schon.` : 'Dieses Thema ist noch neu für Sie.'}</p>
+      <button class="btn primary huge" data-act="startTopic" data-id="${t.id}">${ic('play')} ${p.prefs.min} Minuten üben</button>
+      <button class="btn ghost" data-act="planTopic" data-id="${t.id}">Zeit und Übungsart ändern</button></main>${tabbar('practice')}`;
+  },
+
+  vocab(p) {
+    return `<main class="page">${head('Wortschatz')}${themes().map(u => unitRow(p, u)).join('')}</main>${tabbar('practice')}`;
+  },
+
+  // Erste Einordnung nach dem Anlegen einer Person oder später aus den Einstellungen.
+  place(p) {
+    const o = [[1, '🌱', 'Ich fange gerade erst an', 'Einzelne Wörter kenne ich schon'], [2, '🌿', 'Ich kann einfache Sätze', 'Mich vorstellen, etwas bestellen'], [3, '🌳', 'Ich komme im Alltag zurecht', 'Kurze Gespräche in der Gegenwart'], [4, '🏛️', 'Ich kann auch von gestern erzählen', 'Die Vergangenheit ist mir vertraut']];
+    return `<main class="page session wizard"><h1>Wie gut können Sie schon Italienisch, ${esc(p.name)}?</h1><p>So passen die Übungen von Anfang an zu Ihnen. Sie können das jederzeit ändern.</p>
+      <div class="choices">${o.map(([v, e, t, d]) => card2('setLevel', `data-v="${v}"`, e, t, d)).join('')}</div>
+      <section class="card accent"><h2>Lieber kurz testen?</h2><p>${PLACE_LEN} kleine Aufgaben, etwa zwei Minuten. Fehler sind erlaubt und sogar hilfreich.</p><button class="btn primary" data-act="startPlace">Kurzen Test machen</button></section></main>`;
+  },
+
+  placed(p) {
+    const lv = levelName(p), rec = recommend(p);
+    return `<main class="page center session"><div class="logo">🎯</div><h1>Ihr Startpunkt steht fest</h1><section class="card"><div class="lvl">${LEVELS.map(l => `<i class="${l.n <= lv.n ? 'on' : ''}"></i>`).join('')}</div><h2>Stufe ${lv.n} von 5: ${lv.name}</h2><p>Die Übungen passen sich danach von selbst an.</p></section>
+      <section class="card accent"><p class="label">Mein Vorschlag für den Anfang</p><h2>${esc(rec.title)}</h2></section>
+      <button class="btn primary huge" data-act="startToday">${ic('play')} Gleich beginnen</button><button class="btn ghost" data-act="go" data-to="home">Zur Startseite</button></main>`;
+  },
+
+  news(p) {
+    const n = (act, attrs, e, t, d) => `<button class="choice wide" data-act="${act}" ${attrs}><span class="cemoji">${e}</span><span class="grow"><b>${t}</b><small>${d}</small></span>${ic('chev')}</button>`;
+    return `<main class="page">${head('Neu in dieser Testfassung', 'home')}<p>Diese Seite sehen nur Sie in der Testansicht. Tippen Sie auf eine Funktion, um sie auszuprobieren.</p>
+      ${n('wizard', '', '🎛️', 'Training zusammenstellen', 'Zeit, Inhalt, Übungsart und Schwierigkeit wählen')}${n('go', 'data-to="place"', '🎯', 'Einstufung', 'Selbst einschätzen oder kurz testen')}${n('startToday', '', '✨', 'Tagesempfehlung', 'Die App wählt selbst aus')}${n('go', 'data-to="topics"', '🧱', 'Grammatikbibliothek', `${TOPICS.length} Themen mit Erklärung`)}${n('go', 'data-to="vocab"', '💬', 'Wortschatz', `${themes().length} Themen`)}${n('quickPlay', 'data-play="build"', '🧩', 'Puzzeln', 'Wörter aus Buchstaben und Sätze legen')}${n('quickPlay', 'data-play="read"', '📖', 'Geschichten', `${allStories().length} kleine Texte mit Fragen`)}
+      <p class="muted">Auch neu: Ein Tipp in vielen Aufgaben, das Weitermachen nach einer Unterbrechung und die Rückmeldung am Ende einer Übung.</p></main>${tabbar('home')}`;
+  },
+
   units(p) {
-    const row = u => `<button class="unit" data-act="openUnit" data-id="${u.id}"><span class="uemoji">${esc(u.emoji)}</span><span class="grow"><b>${esc(u.title)}</b><small>${u.vocab.length} Wörter${u.created ? ' · ' + new Date(u.created).toLocaleDateString('de-DE') : ''}</small><span class="bar"><i style="width:${unitProgress(p, u)}%"></i></span></span><span class="chev">›</span></button>`;
     return `<main class="page">
       <h1>Mein Unterricht</h1>
-      <button class="btn primary huge" data-act="go" data-to="upload">📷 Neue Unterlagen hinzufügen</button>
+      <button class="btn primary huge" data-act="go" data-to="upload">${ic('camera')} Neue Unterlagen hinzufügen</button>
       <h2>Eigene Lektionen</h2>
-      ${state.units.length ? state.units.map(row).join('') : '<p class="muted">Noch keine eigenen Lektionen. Fotografieren Sie die Unterlagen aus Ihrer letzten Stunde.</p>'}
-      <h2>Grundlagen</h2>
-      ${STARTER.map(row).join('')}
+      ${state.units.length ? state.units.map(u => unitRow(p, u)).join('') : '<p class="muted">Noch keine eigenen Lektionen. Fotografieren Sie die Unterlagen aus Ihrer letzten Stunde.</p>'}
+      <button class="choice wide" data-act="go" data-to="vocab"><span class="cicon">${ic('words')}</span><span class="grow"><b>Fertige Wortschatzthemen</b><small>Üben ohne eigene Unterlagen</small></span>${ic('chev')}</button>
     </main>${tabbar('units')}`;
   },
 
@@ -207,10 +349,10 @@ const views = {
     if (!u) return views.units(p);
     const dots = v => { const b = p.items[wordId(v.it)]?.box ?? -1; return `<span class="dots" aria-label="Lernstand">${[1, 3, 5].map(n => `<i class="${b >= n ? 'on' : ''}"></i>`).join('')}</span>`; };
     return `<main class="page">
-      <button class="back" data-act="go" data-to="units">‹ Zurück</button>
+      <button class="back" data-act="go" data-to="${u.builtin ? 'vocab' : 'units'}">${ic('back')} Zurück</button>
       <h1>${esc(u.emoji)} ${esc(u.title)}</h1>
       <p>${esc(u.summary)}</p>
-      <button class="btn primary huge" data-act="start" data-mode="mix" data-unit="${u.id}">▶ Diese Lektion üben</button>
+      <button class="btn primary huge" data-act="startUnit" data-id="${u.id}">${ic('play')} ${p.prefs.min} Minuten üben</button>
       ${(u.stories || []).map((s, i) => `<button class="btn ghost" data-act="story" data-id="${u.id}" data-i="${i}">📖 Geschichte: ${esc(s.title)}</button>`).join('')}
       ${u.builtin ? '' : `<button class="btn ghost" data-act="more" data-id="${u.id}">✨ Neue, weiterführende Aufgaben erzeugen</button>`}
       ${(u.grammar || []).map(g => `<section class="card"><p class="label">Grammatik</p><h2>${esc(g.title)}</h2><p>${esc(g.text)}</p>${g.examples.map(x => `<div class="row ex"><div class="grow"><p class="it">${esc(x.it)}</p><p class="muted">${esc(x.de)}</p></div>${sayBtn(x.it)}</div>`).join('')}</section>`).join('')}
@@ -225,7 +367,7 @@ const views = {
   upload() {
     const direct = canSendPhotos();
     return `<main class="page">
-      <button class="back" data-act="go" data-to="units">‹ Zurück</button>
+      <button class="back" data-act="go" data-to="units">${ic('back')} Zurück</button>
       <h1>Neue Unterlagen</h1>
       <p>Fotografieren Sie Arbeitsblätter, Grammatikübersichten oder Ihre Notizen aus der letzten Stunde. Achten Sie auf gutes Licht und darauf, dass das ganze Blatt zu sehen ist.</p>
       ${direct ? `<p class="status ok">${aiStatus()}</p>
@@ -253,34 +395,18 @@ const views = {
 
   pasteMore() {
     const u = unitById(view.id);
-    return `<main class="page"><button class="back" data-act="openUnit" data-id="${u.id}">‹ Zurück</button><h1>Neue Aufgaben</h1><p>Zu „${esc(u.title)}“ entstehen neue, weiterführende Aufgaben, passend zu Ihrem Niveau.</p>${pasteBlock('more', u.id, 'Über die Claude-App')}</main>${tabbar('units')}`;
-  },
-
-  games(p) {
-    const g = (act, attrs, e, t, d) => `<button class="game" data-act="${act}" ${attrs}><span>${e}</span><b>${t}</b><small>${d}</small></button>`;
-    return `<main class="page">
-      <h1>Spiele und Training</h1>
-      <p>Kurze Übungen für zwischendurch. Jede dauert nur wenige Minuten.</p>
-      <div class="games">
-        ${g('memory', '', '🃏', 'Memory', 'Wortpaare finden')}
-        ${g('start', 'data-mode="verbs"', '🔤', 'Verb-Trainer', 'Verbformen üben')}
-        ${g('start', 'data-mode="listen"', '👂', 'Hör-Training', 'Zuhören und verstehen')}
-        ${g('start', 'data-mode="order"', '🧩', 'Satzbau', 'Wörter in die richtige Reihenfolge')}
-        ${p.prefs.speakEx ? g('start', 'data-mode="speak"', '🎤', 'Aussprache', 'Laut nachsprechen') : ''}
-        ${g('start', 'data-mode="review"', '🔁', 'Wiederholen', 'Gelernte Wörter auffrischen')}
-      </div>
-    </main>${tabbar('games')}`;
+    return `<main class="page"><button class="back" data-act="openUnit" data-id="${u.id}">${ic('back')} Zurück</button><h1>Neue Aufgaben</h1><p>Zu „${esc(u.title)}“ entstehen neue, weiterführende Aufgaben, passend zu Ihrem Niveau.</p>${pasteBlock('more', u.id, 'Über die Claude-App')}</main>${tabbar('units')}`;
   },
 
   memory() {
     return `<main class="page session">
-      <header class="shead"><button class="close" data-act="go" data-to="games" aria-label="Beenden">✕</button><b>Memory</b><span class="muted">${M.moves} Züge</span></header>
+      <header class="shead"><button class="close" data-act="go" data-to="practice" aria-label="Beenden">✕</button><b>Memory</b><span class="muted">${M.moves} Züge</span></header>
       <p class="muted center">Finden Sie das italienische Wort und seine deutsche Bedeutung.</p>
       <div class="memory">${M.cards.map((c, i) => {
         const open = M.open.includes(i) || M.found.has(c.pair);
         return `<button class="mcard ${open ? 'open' : ''} ${M.found.has(c.pair) ? 'found' : ''} ${c.lang}" data-act="flip" data-i="${i}" ${open ? '' : 'aria-label="Verdeckte Karte"'}>${open ? esc(c.text) : '?'}</button>`;
       }).join('')}</div>
-      ${M.found.size === M.cards.length / 2 ? `<div class="card center"><h2>🎉 Geschafft in ${M.moves} Zügen!</h2><p>+20 Punkte</p><button class="btn primary" data-act="memory">Noch einmal</button><button class="btn ghost" data-act="go" data-to="games">Zurück</button></div>` : ''}
+      ${M.found.size === M.cards.length / 2 ? `<div class="card center"><h2>🎉 Geschafft in ${M.moves} Zügen!</h2><p>+20 Punkte</p><button class="btn primary" data-act="memory">Noch einmal</button><button class="btn ghost" data-act="go" data-to="practice">Zurück</button></div>` : ''}
     </main>`;
   },
 
@@ -326,11 +452,12 @@ const views = {
       </section>
       <section class="card"><h2>Lernen</h2>
         <p class="label">Tagesziel</p>${seg('goal', [[30, 'Gemütlich'], [50, 'Normal'], [80, 'Fleißig']], p.prefs.goal)}
-        <p class="label">Länge einer Lerneinheit</p>${seg('len', [[6, 'Kurz'], [10, 'Mittel'], [14, 'Lang']], p.prefs.len)}
+        <p class="label">Übliche Lernzeit</p>${seg('min', [[5, '5 Min.'], [10, '10 Min.'], [15, '15 Min.']], p.prefs.min)}
         <p class="label">Ausspracheübungen</p>${seg('speakEx', [[true, 'An'], [false, 'Aus']], p.prefs.speakEx)}
         <p class="label">Schwierigkeit</p>${seg('auto', [[true, 'Automatisch anpassen'], [false, 'Selbst festlegen']], p.auto)}
         ${seg('level', LEVELS.map(l => [l.n, l.n]), Math.round(p.level))}
         <p class="muted">Aktuell Stufe ${levelName(p).n}: ${levelName(p).name}</p>
+        <button class="btn ghost" data-act="go" data-to="place">Einstufung wiederholen</button>
       </section>
       <section class="card"><h2>KI-Zugang für Fotos</h2>
         <p class="status ${aiReady() ? 'ok' : ''}">${aiStatus()}</p>
@@ -367,11 +494,13 @@ const views = {
         <div class="tile"><b>${r.right}/${r.total}</b><small>beim ersten Mal richtig</small></div>
         <div class="tile"><b>🔥 ${liveStreak(p)}</b><small>Tage in Folge</small></div>
       </div>
+      ${r.parts.length > 1 ? `<section class="card">${r.parts.map(([l, a, b]) => `<div class="row"><b>${l}</b><span class="grow">${bar(Math.round(100 * a / b))}</span><span>${a} von ${b}</span></div>`).join('')}</section>` : ''}
       ${r.levelMsg ? `<p class="card">${r.levelMsg}</p>` : ''}
       ${r.badges.map(b => `<div class="card accent"><h2>${b.emoji} Neues Abzeichen: ${b.name}</h2><p>${b.text}</p></div>`).join('')}
       ${r.wrong.length ? `<section class="card left"><h2>Zum Merken</h2>${r.wrong.map(w => `<div class="row ex"><p class="it grow">${esc(w)}</p>${sayBtn(w, 'sm')}</div>`).join('')}</section>` : ''}
-      <button class="btn primary huge" data-act="again">Noch eine Runde</button>
-      <button class="btn ghost" data-act="go" data-to="home">Fertig für jetzt</button>
+      ${r.rated ? '<p class="card">Danke, das merke ich mir für das nächste Mal.</p>' : `<section class="card"><h2>Wie war es?</h2><div class="seg">${[['0.4', 'Zu leicht'], ['0', 'Genau richtig'], ['-0.4', 'Zu schwer']].map(([v, l]) => `<button data-act="rate" data-v="${v}">${l}</button>`).join('')}</div></section>`}
+      <button class="btn primary huge" data-act="go" data-to="home">Fertig für heute</button>
+      <button class="btn ghost" data-act="again">Noch eine Runde</button>
     </main>`;
   },
 };
@@ -379,13 +508,23 @@ const views = {
 // ---------- Lerneinheit ----------
 function startSession(title, list, opts = {}) {
   if (!list.length) { toast('Dafür gibt es noch nicht genug Wörter. Lernen Sie zuerst ein paar Wörter unter „Heute“.'); return; }
-  S = { title, list, i: 0, right: 0, total: 0, xp: 0, wrong: [], opts, startLevel: profile().level };
-  resetAnswer();
+  S = { title, list, i: 0, right: 0, total: 0, xp: 0, wrong: [], parts: { w: [0, 0], g: [0, 0] }, opts, startLevel: profile().level };
+  resetAnswer(); keep();
   go('session');
 }
 
+// Merkt sich die laufende Übung, damit man nach einer Unterbrechung an derselben Stelle weitermachen kann.
+function keep() { const p = profile(); if (p) { p.resume = S && S.i < S.list.length ? { at: Date.now(), S: { ...S, listening: false } } : null; save(); } }
+
+function train(cfg, title) {
+  const p = profile(), list = buildTraining(p, cfg);
+  if (!list.length) { toast('Dafür gibt es noch nicht genug Material. Bitte ein anderes Thema wählen.'); return; }
+  startSession(title || (cfg.focus === 'auto' ? 'Tagesübung' : cfgText(p, cfg)), list, { cfg });
+}
+
 function resetAnswer() {
-  Object.assign(S, { phase: 'ask', sel: null, text: '', placed: [], fb: null, heard: '', listening: false, showDe: false, m: { left: null, done: [], miss: false, bad: null } });
+  S.t0 = Date.now();
+  Object.assign(S, { phase: 'ask', sel: null, text: '', placed: [], fb: null, heard: '', listening: false, showDe: false, tip: false, m: { left: null, done: [], miss: false, bad: null } });
   const ex = S.list[S.i];
   if (ex?.k === 'match') S.m.right = shuffle(ex.pairs.map((_, i) => i));
   S.spoken = false;
@@ -400,7 +539,7 @@ function autoSpeak() {
 }
 
 function sessionView(p) {
-  const ex = S.list[S.i], done = Math.round(100 * S.i / S.list.length);
+  const ex = S.list[S.i], done = Math.round(100 * S.i / (S.opts.place ? PLACE_LEN : S.list.length));
   const opts = (list) => `<div class="opts">${list.map((o, i) => {
     let c = S.sel === i ? 'sel' : '';
     if (S.phase === 'fb') c = i === ex.ans || o === ex.ans ? 'good' : S.sel === i ? 'bad' : '';
@@ -420,6 +559,12 @@ function sessionView(p) {
       <div class="row"><button class="btn ghost" data-act="say" data-text="${esc(ex.it)}">🔊 Vorlesen</button><button class="btn ghost" data-act="saySlow" data-text="${esc(ex.it)}">🐢 Langsam</button></div>
       ${S.showDe ? `<p class="muted">${esc(ex.de)}</p>` : `<button class="btn ghost" data-act="showDe">Übersetzung zeigen</button>`}</div>`;
     footer = `<button class="btn primary huge" data-act="next">Weiter${S.list[S.i + 1] ? ' zu den Fragen' : ''}</button>`;
+  } else if (ex.k === 'rule') {
+    body = `<p class="task">So funktioniert es</p><h1>${esc(ex.t.title)}</h1>${ruleBox(ex.t)}`;
+    footer = `<button class="btn primary huge" data-act="next">Verstanden, weiter</button>`;
+  } else if (ex.k === 'tf') {
+    body = `<p class="task">Ist dieser Satz richtig?</p><div class="prompt col"><div class="row centerrow"><h2 class="it">${esc(ex.it)}</h2>${sayBtn(ex.it, 'sm')}</div><p class="muted">Gemeint ist: ${esc(ex.de)}</p></div>${opts(ex.opts)}`;
+    canCheck = S.sel !== null;
   } else if (ex.k === 'mc') {
     body = `<p class="task">${esc(ex.sub || 'Wählen Sie die richtige Antwort')}</p>
       <div class="prompt">${ex.emoji ? `<span class="pemoji">${esc(ex.emoji)}</span>` : ''}<h2 class="${ex.big ? 'it xl' : ''}">${esc(ex.q)}</h2>${ex.say ? sayBtn(ex.say) : ''}</div>${opts(ex.opts)}`;
@@ -430,12 +575,12 @@ function sessionView(p) {
   } else if (ex.k === 'cloze') {
     const fill = S.phase === 'fb' ? ex.ans : ex.opts ? (S.sel !== null ? ex.opts[S.sel] : '') : S.text;
     const [a, b] = ex.sent.split('___');
-    body = `<p class="task">${esc(ex.title || 'Was passt in die Lücke?')}</p><div class="prompt col"><h2 class="it">${esc(a)}<span class="gap ${S.phase === 'fb' ? 'filled' : ''}">${esc(fill) || '&nbsp;'}</span>${esc(b || '')}</h2>${ex.de ? `<p class="muted">${esc(ex.de)}</p>` : ''}</div>${ex.opts ? opts(ex.opts) : input('Fehlendes Wort')}`;
+    body = `<p class="task">${esc(ex.title || 'Was passt in die Lücke?')}</p><div class="prompt col"><h2 class="it">${esc(a)}<span class="gap ${S.phase === 'fb' ? 'filled' : ''}">${esc(fill) || '&nbsp;'}</span>${esc(b || '')}</h2>${ex.de ? `<p class="muted">${esc(ex.de)}</p>` : ''}${ex.base && !ex.opts ? `<p class="base">Grundform: <b>${esc(ex.base)}</b></p>` : ''}</div>${ex.opts ? opts(ex.opts) : input('Fehlendes Wort')}`;
     canCheck = ex.opts ? S.sel !== null : S.text.trim() !== '';
   } else if (ex.k === 'order') {
     const used = new Set(S.placed);
-    body = `<p class="task">Bilden Sie den Satz auf Italienisch</p><div class="prompt"><h2>${esc(ex.de)}</h2></div>
-      <div class="line" aria-label="Ihr Satz">${S.placed.map((bi, pos) => `<button class="tok" data-act="unplace" data-pos="${pos}" ${S.phase === 'fb' ? 'disabled' : ''}>${esc(ex.bank[bi])}</button>`).join('') || '<span class="muted">Tippen Sie unten auf die Wörter</span>'}</div>
+    body = `<p class="task">${ex.join === '' ? 'Legen Sie das Wort aus den Buchstaben' : 'Bilden Sie den Satz auf Italienisch'}</p><div class="prompt">${ex.emoji ? `<span class="pemoji">${esc(ex.emoji)}</span>` : ''}<h2>${esc(ex.de)}</h2></div>
+      <div class="line" aria-label="Ihr Satz">${S.placed.map((bi, pos) => `<button class="tok" data-act="unplace" data-pos="${pos}" ${S.phase === 'fb' ? 'disabled' : ''}>${esc(ex.bank[bi])}</button>`).join('') || `<span class="muted">Tippen Sie unten auf die ${ex.join === '' ? 'Buchstaben' : 'Wörter'}</span>`}</div>
       <div class="bank">${ex.bank.map((t, bi) => `<button class="tok ${used.has(bi) ? 'used' : ''}" data-act="place" data-i="${bi}" ${used.has(bi) || S.phase === 'fb' ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>`;
     canCheck = S.placed.length > 0;
   } else if (ex.k === 'type') {
@@ -454,6 +599,8 @@ function sessionView(p) {
     footer = S.phase === 'fb' ? null : `<button class="btn primary huge" data-act="spoke">Ich habe es laut gesprochen</button>`;
   }
 
+  if (S.opts.place && S.phase === 'ask') footer = `<button class="btn ghost" data-act="dunno">Das weiß ich nicht</button><button class="btn primary huge" data-act="check" ${canCheck ? '' : 'disabled'}>Prüfen</button>`;
+  const tip = S.phase === 'ask' && ex.tip ? (S.tip ? `<p class="tipbox">💡 ${esc(ex.tip)}</p>` : '<button class="btn ghost slim tipbtn" data-act="tip">💡 Tipp zeigen</button>') : '';
   if (footer === null) {
     footer = S.phase === 'fb' ? '' : `<button class="btn primary huge" data-act="check" ${canCheck ? '' : 'disabled'}>Prüfen</button>`;
   }
@@ -468,14 +615,14 @@ function sessionView(p) {
     </div>` : '';
 
   return `<main class="page session">
-    <header class="shead"><button class="close" data-act="quit" aria-label="Lerneinheit beenden">✕</button><div class="pbar" role="progressbar" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="100"><i style="width:${done}%"></i></div><span class="muted">${S.i + 1}/${S.list.length}</span></header>
-    <section class="exercise">${body}</section>
+    <header class="shead"><button class="close" data-act="quit" aria-label="Lerneinheit beenden">✕</button><div class="pbar" role="progressbar" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="100"><i style="width:${done}%"></i></div><span class="muted">${S.i + 1} von ${S.opts.place ? PLACE_LEN : S.list.length}</span></header>
+    <section class="exercise">${body}${tip}</section>
     <footer class="sfoot">${footer}</footer>${panel}
   </main>`;
 }
 
 function taskText(ex) {
-  if (ex.k === 'mc') return ex.q; if (ex.k === 'listen') return 'Hörverstehen: ' + ex.audio;
+  if (ex.k === 'mc') return ex.q; if (ex.k === 'tf') return 'Ist der Satz richtig? ' + ex.it; if (ex.k === 'listen') return 'Hörverstehen: ' + ex.audio;
   if (ex.k === 'cloze') return ex.sent + (ex.de ? ' (' + ex.de + ')' : ''); if (ex.k === 'order' || ex.k === 'type') return 'Übersetze: ' + ex.de;
   return ex.it || '';
 }
@@ -484,39 +631,44 @@ function settle(ok, { correct = '', given = '', note = '', showCorrect = false }
   const p = profile(), ex = S.list[S.i];
   S.phase = 'fb';
   S.fb = { ok, correct, given, note, showCorrect, explain: ex.explain || '', say: ex.say || ex.sayAfter || ex.reveal || (ex.k === 'type' ? ex.ans : ''), task: taskText(ex) };
-  if (!ex.retry) { S.total++; if (ok) S.right++; }
+  if (!ex.retry) { S.total++; if (ok) S.right++; const q = S.parts[ex.part || 'w']; q[1]++; if (ok) q[0]++; }
   p.answers++; if (ok) p.correct++;
-  S.xp += ok ? (ex.retry ? 5 : 10) : 2;
-  (ex.items || []).forEach(id => grade(p, id, ok));
+  S.xp += ok ? (ex.retry || S.tip ? 5 : 10) : 2;
+  if (!S.opts.place) (ex.items || []).forEach(id => grade(p, id, ok));
   if (ex.xid) p.done[ex.xid] = (p.done[ex.xid] || 0) + 1;
-  if (p.auto) p.level = Math.max(1, Math.min(5, p.level + (ok ? 0.05 : -0.12)));
+  if (S.opts.place) { S.est = Math.max(1, Math.min(5, S.est + placeStep(ok, S.i))); S.used.push(ex.items[0]); }
+  else if (p.auto) p.level = Math.max(1, Math.min(5, p.level + (ok ? 0.05 : -0.12)));
   if (!ok) {
     if (correct && !S.wrong.includes(correct)) S.wrong.push(correct);
-    if (!ex.retry) S.list.push({ ...ex, retry: true });
+    if (!ex.retry && !S.opts.place) S.list.push({ ...ex, retry: true });
   }
-  ding(ok); save(); render();
+  ding(ok); keep(); render();
   const say = S.fb.say;
   if (say && ex.k !== 'listen') setTimeout(() => { if (S && S.list[S.i] === ex) speak(say); }, 350);
 }
 
 function check() {
   const ex = S.list[S.i];
-  if (ex.k === 'mc' || ex.k === 'listen') settle(S.sel === ex.ans, { correct: ex.opts[ex.ans], given: ex.opts[S.sel] });
+  if (ex.k === 'tf') settle(S.sel === ex.ans, { correct: ex.full, given: ex.opts[S.sel], showCorrect: ex.ans === 1 });
+  else if (ex.k === 'mc' || ex.k === 'listen') settle(S.sel === ex.ans, { correct: ex.opts[ex.ans], given: ex.opts[S.sel] });
   else if (ex.k === 'cloze') {
-    const full = ex.sent.replace('___', ex.ans);
+    const full = ex.full || ex.sent.replace('___', ex.ans);
     if (ex.opts) settle(ex.opts[S.sel] === ex.ans, { correct: full, given: ex.opts[S.sel] });
     else { const r = checkTyped(S.text, ex.ans); settle(r.ok, { correct: full, given: S.text, note: r.note, showCorrect: !!r.note }); }
   } else if (ex.k === 'order') {
-    const given = S.placed.map(i => ex.bank[i]).join(' '), correct = ex.tokens.join(' ');
+    const sep = ex.join ?? ' ', given = S.placed.map(i => ex.bank[i]).join(sep), correct = ex.tokens.join(sep);
     settle(given === correct, { correct, given });
   } else if (ex.k === 'type') { const r = checkTyped(S.text, ex.ans); settle(r.ok, { correct: ex.ans, given: S.text, note: r.note, showCorrect: !!r.note }); }
 }
 
 function next() {
   window.speechSynthesis?.cancel?.();
+  const p = profile(), sec = (Date.now() - S.t0) / 1000;
+  if (sec > 2) p.pace = p.pace * 0.93 + Math.min(80, sec) * 0.07;   // eigenes Tempo, damit die Minutenangabe stimmt
   S.i++;
+  if (S.opts.place && S.i < PLACE_LEN) S.list.push(placeExercise(S.est, S.used));
   if (S.i >= S.list.length) return finish();
-  resetAnswer(); render(); window.scrollTo(0, 0);
+  resetAnswer(); keep(); render(); window.scrollTo(0, 0);
 }
 
 function awardBadges(p) {
@@ -527,6 +679,9 @@ function awardBadges(p) {
 
 function finish() {
   const p = profile(), acc = S.total ? S.right / S.total : 1;
+  p.resume = null;
+  if (S.opts.place) { p.level = Math.max(1, Math.min(4.8, S.est)); p.placed = true; p.auto = true; touchDay(p, S.xp); save(); S = null; go('placed'); return; }
+  S.list.filter(e => e.k === 'read').forEach(e => { p.read[e.title] = (p.read[e.title] || 0) + 1; });
   const xp = S.xp + 10;
   p.sessions++;
   if (S.total >= 4 && S.right === S.total) p.perfect++;
@@ -535,7 +690,7 @@ function finish() {
   const a = Math.round(S.startLevel), b = Math.round(p.level);
   const levelMsg = b > a ? `📈 Sie werden besser! Die Aufgaben werden jetzt etwas anspruchsvoller (Stufe ${b}: ${LEVELS[b - 1].name}).`
     : b < a ? `🌿 Wir gehen einen Schritt zurück und festigen die Grundlagen (Stufe ${b}: ${LEVELS[b - 1].name}). Das ist völlig in Ordnung.` : '';
-  lastSummary = { xp, right: S.right, total: S.total, wrong: S.wrong.slice(0, 6), badges: awardBadges(p), levelMsg, opts: S.opts };
+  lastSummary = { xp, right: S.right, total: S.total, wrong: S.wrong.slice(0, 6), badges: awardBadges(p), levelMsg, opts: S.opts, parts: [['Wörter', ...S.parts.w], ['Grammatik', ...S.parts.g]].filter(x => x[2]) };
   save(); S = null; go('summary');
 }
 
@@ -543,6 +698,14 @@ function launch(mode, unitId) {
   const p = profile();
   const titles = { mix: 'Lernen', review: 'Wiederholen', listen: 'Hör-Training', order: 'Satzbau', speak: 'Aussprache', verbs: 'Verb-Trainer' };
   startSession(titles[mode], buildSession(p, { mode, unitIds: unitId ? [unitId] : null }), { mode, unitId });
+}
+
+function wizardNext() {
+  const steps = stepsOf(view.cfg), i = steps.indexOf(view.step), c = view.cfg;
+  // Beim Ändern eines einzelnen Punktes geht es zurück zur Übersicht, außer der neue Inhalt braucht noch eine Themenwahl.
+  const follow = view.step === 'focus' && ['topics', 'units'].includes(steps[i + 1]) || view.step === 'topics' && steps[i + 1] === 'units';
+  if (view.edit && !follow || i === steps.length - 1) go('plan', { cfg: c });
+  else go('wizard', { cfg: c, step: steps[i + 1], edit: view.edit });
 }
 
 // ---------- Fotos ----------
@@ -632,11 +795,62 @@ const actions = {
     const name = document.getElementById('pname').value.trim();
     if (!name) { toast('Bitte einen Vornamen eintragen.'); return; }
     const p = newProfile(name, AVATARS[view.av || 0]);
-    state.profiles.push(p); state.current = p.id; save(); go('home');
+    state.profiles.push(p); state.current = p.id; save(); go('place');
   },
   pickProfile: el => { state.current = el.dataset.id; save(); go('home'); },
   start: el => launch(el.dataset.mode, el.dataset.unit),
-  again: () => { const o = lastSummary.opts; if (o.mode) launch(o.mode, o.unitId); else go('home'); },
+  again: () => { const o = lastSummary.opts; if (o.cfg) train(o.cfg); else if (o.mode) launch(o.mode, o.unitId); else go('home'); },
+  // Tagesempfehlung und Trainingsassistent
+  startToday: () => { const p = profile(), rec = recommend(p); train(rec.cfg, rec.title); },
+  quickMin: el => { profile().prefs.min = +el.dataset.m; save(); render(); },
+  resume: () => { const p = profile(); if (!p.resume) return; S = p.resume.S; S.t0 = Date.now(); S.spoken = false; go('session'); },
+  wizard: () => go('wizard', { cfg: freshCfg(profile()), step: 'min', edit: false }),
+  wSet: el => {
+    const c = view.cfg, k = el.dataset.k, v = k === 'min' || k === 'diff' ? +el.dataset.v : el.dataset.v;
+    c[k] = v;
+    if (!playsFor(profile(), c).some(x => x[0] === c.play)) c.play = 'mix';
+    wizardNext();
+  },
+  wToggle: el => { const l = view.cfg[el.dataset.k], v = el.dataset.v, i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else if (l.length >= 3) { toast('Bitte höchstens drei Themen auswählen.'); return; } else l.push(v); render(); },
+  wAuto: el => { view.cfg[el.dataset.k] = []; wizardNext(); },
+  wNext: () => wizardNext(),
+  wBack: () => { const st = stepsOf(view.cfg), i = st.indexOf(view.step); if (view.edit) go('plan', { cfg: view.cfg }); else if (i > 0) go('wizard', { ...view, step: st[i - 1] }); else go('home'); },
+  wEdit: el => go('wizard', { cfg: view.cfg, step: el.dataset.step, edit: true }),
+  startPlan: () => train(view.cfg),
+  savePreset: () => { const p = profile(); p.presets.unshift({ cfg: JSON.parse(JSON.stringify(view.cfg)) }); p.presets = p.presets.slice(0, 5); save(); render(); toast('Gemerkt. Sie finden es unter „Üben“.'); },
+  startPreset: el => train(profile().presets[+el.dataset.i].cfg),
+  delPreset: async el => { if (await confirmBox('Dieses Lieblingstraining entfernen?', 'Entfernen')) { profile().presets.splice(+el.dataset.i, 1); save(); render(); } },
+  quickPlay: el => train({ ...freshCfg(profile()), min: 5, focus: 'words', play: el.dataset.play }, labelOf(PLAYS, el.dataset.play)[2]),
+  startHard: () => train({ ...freshCfg(profile()), focus: 'hard' }),
+  openTopic: el => go('topic', { id: el.dataset.id }),
+  startTopic: el => train({ ...freshCfg(profile()), focus: 'grammar', topics: [el.dataset.id] }),
+  planTopic: el => go('plan', { cfg: { ...freshCfg(profile()), focus: 'grammar', topics: [el.dataset.id] } }),
+  startUnit: el => train({ ...freshCfg(profile()), focus: 'words', units: [el.dataset.id] }),
+  wish: async () => {
+    const wish = document.getElementById('wish').value.trim(), cfg = view.cfg, edit = view.edit;
+    if (!wish) { toast('Bitte zuerst einen Wunsch eintragen.'); return; }
+    busy(['Ich stelle passende Wörter zusammen …', 'Ich denke mir Aufgaben aus …', 'Ich schreibe eine kleine Geschichte …', 'Gleich fertig …']);
+    try {
+      const u = toUnit(await wishUnit(wish, profile().level));
+      if (u.vocab.length < 4) throw new Error('Dazu ist leider keine Lektion entstanden. Bitte anders formulieren.');
+      state.units.unshift(u); cfg.units = [u.id]; save(); go('wizard', { cfg, step: 'units', edit }); toast(`„${u.title}“ ist fertig und ausgewählt.`);
+    } catch (e) { toast(e.message || 'Das hat leider nicht geklappt.', 6000); }
+    finally { unbusy(); }
+  },
+  setLevel: el => { const p = profile(); p.level = +el.dataset.v + 0.2; p.placed = true; p.auto = true; save(); go('placed'); },
+  startPlace: () => { const p = profile(); startSession('Einstufung', [placeExercise(2, [])], { place: true }); S.est = 2; S.used = []; keep(); render(); },
+  dunno: () => settle(false, { correct: S.list[S.i].full }),
+  tip: () => { S.tip = true; render(); },
+  rate: el => { const p = profile(), v = +el.dataset.v; if (p.auto) p.level = Math.max(1, Math.min(5, p.level + v)); lastSummary.rated = true; save(); render(); },
+  demo: () => {
+    const p = newProfile('Maria', '🌻'); p.level = 2.2; p.placed = true; state.profiles.push(p); state.current = p.id;
+    const now = Date.now();
+    themes().slice(0, 3).flatMap(u => u.vocab.slice(0, 7)).forEach((v, i) => { p.items[wordId(v.it)] = { box: i % 5, due: now + (i % 4 - 1) * 864e5, ok: 1 + i % 4, ko: i % 3 }; });
+    [0, 1, 2, 3, 4].forEach(i => { p.items['g:ess:' + i] = { box: i % 3, due: now, ok: 1, ko: i % 2 }; });
+    for (let i = 1; i <= 4; i++) p.days[dayKey(new Date(now - i * 864e5))] = [60, 30, 80, 50][i - 1];
+    Object.assign(p, { xp: 220, streak: 4, best: 4, lastDay: dayKey(new Date(now - 864e5)), sessions: 4, answers: 60, correct: 47 });
+    awardBadges(p); save(); go('home');
+  },
   openUnit: el => go('unit', { id: el.dataset.id }),
   story: el => { const u = unitById(el.dataset.id); startSession('Geschichte', storyExercises(u.stories[+el.dataset.i]), {}); },
   more: el => more(el.dataset.id),
@@ -722,12 +936,12 @@ const actions = {
     Object.assign(p, n, { id: p.id }); save(); go('home');
   },
   // Lerneinheit
-  quit: async () => { if (await confirmBox('Lerneinheit beenden? Die bisherigen Antworten bleiben gespeichert.', 'Beenden')) { window.speechSynthesis?.cancel?.(); S = null; go('home'); } },
+  quit: async () => { if (await confirmBox('Übung unterbrechen? Sie können später an derselben Stelle weitermachen.', 'Unterbrechen')) { window.speechSynthesis?.cancel?.(); keep(); S = null; go('home'); } },
   sel: el => { S.sel = +el.dataset.i; render(); },
   check, next,
   showDe: () => { S.showDe = true; render(); },
   accent: el => { const inp = document.getElementById('answer'); S.text = (inp.value || '') + el.dataset.c; render(); const n = document.getElementById('answer'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); },
-  place: el => { S.placed.push(+el.dataset.i); speak(S.list[S.i].bank[+el.dataset.i]); render(); },
+  place: el => { const ex = S.list[S.i]; S.placed.push(+el.dataset.i); if (ex.join === undefined) speak(ex.bank[+el.dataset.i]); render(); },
   unplace: el => { S.placed.splice(+el.dataset.pos, 1); render(); },
   match: el => {
     const ex = S.list[S.i], i = +el.dataset.i;
@@ -815,17 +1029,19 @@ function render() {
   if (!p && view.name !== 'profiles') view = { name: 'profiles' };
   document.documentElement.style.fontSize = (18 * (p?.prefs.font || 1)) + 'px';
   if (view.name === 'session' && !S) view = { name: 'home' };
-  if (view.name === 'memory' && !M) view = { name: 'games' };
+  if (view.name === 'memory' && !M) view = { name: 'practice' };
+  if (['wizard', 'plan'].includes(view.name) && !view.cfg) view = { name: 'home' };
   if (view.name === 'summary' && !lastSummary) view = { name: 'home' };
   app.innerHTML = views[view.name](p);
   if (view.name === 'session') autoSpeak();
 }
 
-if (!window.claude && 'serviceWorker' in navigator && location.protocol === 'https:' && !document.currentScript) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!window.claude && !window.PARLA_KEY && 'serviceWorker' in navigator && location.protocol === 'https:' && !document.currentScript) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Einrichtungslink: übernimmt den KI-Schlüssel aus der Adresse, damit auf dem Handy nichts getippt werden muss.
 const setup = location.hash.match(/^#k=(.+)$/);
 if (setup) { try { state.settings.apiKey = decodeURIComponent(setup[1]); state.settings.gemModel = ''; save(); setTimeout(() => toast('✓ Der KI-Zugang ist eingerichtet.', 5000), 400); } catch (e) { /* ungültiger Link */ } }
 initDesktop();
+window.claude?.use?.('tts').then(t => { ttsClaude = t; }).catch(() => {});
 initAI(() => { if (!S && view.name !== 'memory') render(); });
 navigator.storage?.persist?.().catch?.(() => {});
 render();
